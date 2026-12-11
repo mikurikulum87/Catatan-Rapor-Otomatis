@@ -1,0 +1,3730 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pembuat Catatan Wali Kelas Rapor — Natural, Bervariasi &amp; Holistik</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (XLSX) untuk Upload Excel Leger/Absensi & Download Hasil (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .header-gradient {
+      background: linear-gradient(135deg, #0f4c5c 0%, #115e73 55%, #0e7490 100%);
+    }
+
+    .card-surface {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.26rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+      color: #475569;
+      transition: all 0.14s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pill-tag:hover {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .pill-tag.active-pos {
+      background-color: #ecfdf5;
+      border-color: #10b981;
+      color: #065f46;
+      box-shadow: 0 1px 2px rgba(16, 185, 129, 0.12);
+    }
+
+    .pill-tag.active-warn {
+      background-color: #fffbeb;
+      border-color: #f59e0b;
+      color: #92400e;
+      box-shadow: 0 1px 2px rgba(245, 158, 11, 0.12);
+    }
+
+    .pill-tag.active-talent {
+      background-color: #ecfeff;
+      border-color: #0891b2;
+      color: #155e75;
+      box-shadow: 0 1px 2px rgba(8, 145, 178, 0.12);
+    }
+
+    .pill-tag.active-religi-pos {
+      background-color: #f5f3ff;
+      border-color: #8b5cf6;
+      color: #5b21b6;
+      box-shadow: 0 1px 2px rgba(139, 92, 246, 0.12);
+    }
+
+    .pill-tag.active-religi-warn {
+      background-color: #fff1f2;
+      border-color: #f43f5e;
+      color: #9f1239;
+      box-shadow: 0 1px 2px rgba(244, 63, 94, 0.12);
+    }
+
+    .mini-num-input {
+      width: 2.35rem;
+      height: 1.75rem;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.45rem;
+      background-color: #ffffff;
+      outline: none;
+      transition: all 0.14s ease;
+    }
+
+    .mini-num-input:focus {
+      border-color: #0e7490;
+      box-shadow: 0 0 0 2px rgba(14, 116, 144, 0.18);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    @keyframes popInBounce {
+      0% { opacity: 0; transform: scale(0.85) translateY(14px); }
+      65% { opacity: 1; transform: scale(1.02) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes checkDraw {
+      0% { stroke-dashoffset: 36; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.92); opacity: 0.78; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+
+    .animate-popup-card {
+      animation: popInBounce 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-check-path {
+      stroke-dasharray: 36;
+      stroke-dashoffset: 36;
+      animation: checkDraw 0.45s ease-out 0.15s forwards;
+    }
+
+    .animate-ping-ring {
+      animation: ringPulse 1.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 1.1cm; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #ffffff !important; color: #000000 !important; font-size: 10pt; }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 0.65rem;
+      }
+      .print-table thead { display: table-header-group; }
+      .print-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-table th,
+      .print-table td {
+        border: 1px solid #334155;
+        padding: 5px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      .print-table th {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-weight: 800;
+        text-align: center;
+      }
+      .print-mengaji-sheet {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-bottom: 1.2rem;
+      }
+      .print-mengaji-sheet + .print-mengaji-sheet {
+        page-break-before: always;
+        break-before: page;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       TOAST NOTIFIKASI, MODAL KONFIRMASI, MODAL PASTE NAMA, MODAL TAG KUSTOM & POP-UP ELEGAN
+       ===================================================================== -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal Konfirmasi -->
+  <div id="custom-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-800 flex items-center justify-center shrink-0 font-extrabold text-base">!</div>
+        <div class="flex-1">
+          <h3 id="modal-title" class="text-base font-extrabold text-slate-900">Konfirmasi</h3>
+          <p id="modal-message" class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed whitespace-pre-line"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button type="button" onclick="ModalUI.close()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          Batal
+        </button>
+        <button type="button" id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-800 hover:bg-cyan-900 text-white transition cursor-pointer">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tempel Daftar Nama Siswa -->
+  <div id="paste-names-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onclick="if(event.target === this) CatatanApp.closePasteModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 sm:p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Input Daftar Nama Siswa Sekaligus</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Tempel daftar nama siswa (1 nama per baris) jika tidak mengunggah Excel.</p>
+        </div>
+        <button type="button" onclick="CatatanApp.closePasteModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <div class="mt-3.5">
+        <textarea
+          id="paste-names-textarea"
+          rows="7"
+          placeholder="Contoh:&#10;1. ABIZAR AL GIFARI&#10;2. AHMAD RIFALDY&#10;3. AIRA ADELIA"
+          class="w-full p-3 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-cyan-700 focus:bg-white transition"
+        ></textarea>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button type="button" onclick="CatatanApp.closePasteModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          Batal
+        </button>
+        <button type="button" onclick="CatatanApp.applyPastedNames()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-cyan-800 hover:bg-cyan-900 text-white shadow-xs transition cursor-pointer">
+          Muat Daftar Siswa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Tag Kustom (Perilaku, Keagamaan/Mengaji & Bakat) -->
+  <div id="custom-tag-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onclick="if(event.target === this) CatatanApp.closeCustomTagModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Tambah Tag Kustom</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Bisa untuk Perilaku, Kemampuan Mengaji / Keagamaan, maupun Potensi Bakat.</p>
+        </div>
+        <button type="button" onclick="CatatanApp.closeCustomTagModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+
+      <!-- Preset Cepat Keagamaan & Mengaji -->
+      <div class="mt-3 p-2.5 rounded-xl bg-violet-50/80 border border-violet-200/80">
+        <div class="text-[11px] font-extrabold text-violet-950 mb-1.5">Contoh Cepat Catatan Mengaji / Keagamaan (Klik untuk isi otomatis):</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="CatatanApp.applyCustomTagPreset(0)" class="pill-tag border-violet-300 bg-white text-violet-900 hover:bg-violet-100">
+            + Lancar Mengaji Al-Qur'an
+          </button>
+          <button type="button" onclick="CatatanApp.applyCustomTagPreset(1)" class="pill-tag border-violet-300 bg-white text-violet-900 hover:bg-violet-100">
+            + Hafalan Juz Amma Baik
+          </button>
+          <button type="button" onclick="CatatanApp.applyCustomTagPreset(2)" class="pill-tag border-violet-300 bg-white text-violet-900 hover:bg-violet-100">
+            + Tertib Salat &amp; Ibadah
+          </button>
+          <button type="button" onclick="CatatanApp.applyCustomTagPreset(3)" class="pill-tag border-rose-300 bg-white text-rose-900 hover:bg-rose-50">
+            + Lancarkan Bacaan Al-Qur'an
+          </button>
+          <button type="button" onclick="CatatanApp.applyCustomTagPreset(4)" class="pill-tag border-rose-300 bg-white text-rose-900 hover:bg-rose-50">
+            + Bimbingan Mengaji Iqra
+          </button>
+          <button type="button" onclick="CatatanApp.applyCustomTagPreset(5)" class="pill-tag border-rose-300 bg-white text-rose-900 hover:bg-rose-50">
+            + Dampingi Hafalan Surat Pendek
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-3.5 space-y-3 text-xs">
+        <div>
+          <label class="block font-extrabold text-slate-700 mb-1">Kategori Tag:</label>
+          <select id="custom-tag-category" onchange="CatatanApp.onCustomTagCategoryChange()" class="w-full px-3 py-2 font-bold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-cyan-700">
+            <option value="religi_pos">Keagamaan / Mengaji — Apresiasi (Pil Ungu)</option>
+            <option value="religi_warn">Keagamaan / Mengaji — Perlu Bimbingan (Pil Coral)</option>
+            <option value="warn">Perhatian / Pembiasaan Belajar (Pil Kuning)</option>
+            <option value="pos">Sikap Positif di Kelas (Pil Hijau)</option>
+            <option value="talent">Potensi / Bakat Nonakademik (Pil Biru)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-extrabold text-slate-700 mb-1">Label Tombol (Singkat):</label>
+          <input
+            type="text"
+            id="custom-tag-label"
+            placeholder="Contoh: Lancar Mengaji Al-Qur'an"
+            class="w-full px-3 py-2 font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-cyan-700 focus:bg-white"
+          />
+        </div>
+        <div id="custom-tag-short-group">
+          <label class="block font-extrabold text-slate-700 mb-1">Frasa Ringkas (untuk mode Ringkas ≤ 250 kar):</label>
+          <input
+            type="text"
+            id="custom-tag-short"
+            placeholder="Contoh: lancar membaca Al-Qur'an"
+            class="w-full px-3 py-2 font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-cyan-700 focus:bg-white"
+          />
+        </div>
+        <div>
+          <label id="custom-tag-phrase-label" class="block font-extrabold text-slate-700 mb-1">Frasa Kalimat Lengkap (mengikuti subjek "Ananda ..."):</label>
+          <input
+            type="text"
+            id="custom-tag-phrase"
+            placeholder="Contoh: sudah lancar membaca Al-Qur'an dengan tajwid dan makhraj yang baik"
+            class="w-full px-3 py-2 font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-cyan-700 focus:bg-white"
+          />
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="CatatanApp.closeCustomTagModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          Batal
+        </button>
+        <button type="button" onclick="CatatanApp.saveCustomTag()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-cyan-800 hover:bg-cyan-900 text-white shadow-xs transition cursor-pointer">
+          Simpan Tag
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pop-up Animasi Elegan Berhasil Upload / Simpan Data -->
+  <div id="action-success-popup" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onclick="if(event.target === this) SuccessPopupUI.close()">
+    <div id="action-popup-card" class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 text-center relative overflow-hidden">
+      <div id="action-popup-topbar" class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-cyan-600 via-emerald-500 to-cyan-600"></div>
+
+      <div class="relative mx-auto w-16 h-16 flex items-center justify-center mt-1">
+        <span id="action-popup-ring" class="animate-ping-ring absolute inset-0 rounded-full bg-emerald-400/35"></span>
+        <div id="action-popup-iconbg" class="relative w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-inner">
+          <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path class="animate-check-path" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M5 13l4 4L19 7"/>
+          </svg>
+        </div>
+      </div>
+
+      <span id="action-popup-badge" class="inline-block mt-3.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800">
+        Berhasil Disimpan
+      </span>
+      <h3 id="action-popup-title" class="text-lg font-extrabold text-slate-900 mt-1">
+        Catatan Wali Kelas Tersimpan!
+      </h3>
+      <p id="action-popup-subtitle" class="text-xs font-semibold text-slate-500 mt-0.5 truncate px-2">
+        Kelas VI.3 • Semester Ganjil
+      </p>
+
+      <div id="action-popup-stats" class="mt-3.5 grid grid-cols-3 gap-2 text-center"></div>
+
+      <div id="action-popup-desc" class="mt-3.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 leading-relaxed">
+        Seluruh pekerjaan terakhir Anda tersimpan aman di browser perangkat ini dan akan tetap muncul saat aplikasi dibuka kembali.
+      </div>
+
+      <div class="mt-5">
+        <button type="button" id="action-popup-close-btn" onclick="SuccessPopupUI.close()" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-cyan-800 hover:bg-cyan-900 text-white shadow-sm transition cursor-pointer">
+          Mengerti &amp; Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kartu Melayang Rincian Nilai Leger saat Hover pada Nama Siswa -->
+  <div id="leger-hover-tooltip" class="no-print hidden fixed z-50 pointer-events-none w-80 rounded-2xl bg-slate-900/95 text-white p-3.5 shadow-2xl border border-slate-700/90 backdrop-blur-sm text-xs"></div>
+
+  <!-- =====================================================================
+       KOP & TABEL REKAP KHUSUS CETAK (PRINT VIEW)
+       ===================================================================== -->
+  <div id="print-only-header" class="hidden print-only w-full">
+    <div id="print-walikelas-section">
+      <div class="pb-2.5 border-b-2 border-slate-800 flex items-end justify-between">
+        <div>
+          <h2 class="text-base font-extrabold uppercase tracking-wide">Rekapitulasi Catatan Wali Kelas Rapor</h2>
+          <p id="print-subtitle" class="text-xs text-slate-700 mt-0.5">Kelas VI.3 • Semester Ganjil</p>
+        </div>
+        <div class="text-right text-xs text-slate-600">
+          <div id="print-date"></div>
+          <div id="print-count"></div>
+        </div>
+      </div>
+
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th style="width: 38px;">No</th>
+            <th style="width: 210px;">Nama Peserta Didik</th>
+            <th>Catatan Wali Kelas Rapor</th>
+          </tr>
+        </thead>
+        <tbody id="print-table-body"></tbody>
+      </table>
+    </div>
+
+    <div id="print-mengaji-section" class="hidden"></div>
+  </div>
+
+  <!-- =====================================================================
+       HEADER APLIKASI & KONTROL UTAMA
+       ===================================================================== -->
+  <header class="no-print header-gradient text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Identitas Aplikasi & Kelas -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-white/95 text-cyan-900 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight">Pembuat Catatan Wali Kelas Rapor</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">
+              Natural &amp; Bervariasi
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5 text-[11px] text-cyan-100 flex-wrap">
+            <span>Kelas:</span>
+            <input
+              type="text"
+              id="cfg-kelas"
+              value="VI.3"
+              oninput="CatatanApp.onGlobalSettingChange()"
+              class="w-16 px-1.5 py-0.2 rounded bg-white/15 border border-white/25 text-white font-bold text-[11px] outline-none focus:bg-white/25"
+            />
+            <span>• Penutup:</span>
+            <select
+              id="cfg-semester-mode"
+              onchange="CatatanApp.onSemesterModeChange()"
+              class="px-2 py-0.5 rounded bg-slate-950/35 border border-white/25 text-white font-bold text-[11px] outline-none cursor-pointer"
+            >
+              <option value="ganjil" class="text-slate-900">Semester Ganjil</option>
+              <option value="kenaikan" class="text-slate-900">Genap — Kenaikan Kelas</option>
+              <option value="kelulusan" class="text-slate-900">Genap — Kelulusan Kelas VI</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Simpan, Salin Semua, Download Excel, Cetak & Reset -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="CatatanApp.manualSaveWithPopup()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-white/95 hover:bg-white text-cyan-950 shadow-sm transition cursor-pointer"
+          title="Simpan pekerjaan terakhir di browser perangkat Anda"
+        >
+          <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/>
+          </svg>
+          <span>Simpan Data</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="CatatanApp.copyAllNotesToClipboard()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-sm transition cursor-pointer"
+          title="Salin seluruh tabel ke clipboard"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          <span>Salin Semua</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="CatatanApp.downloadExcel()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span>Download Excel</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="CatatanApp.printRecap()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer"
+          title="Cetak atau simpan sebagai PDF"
+        >
+          <span>🖨️ Cetak</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="CatatanApp.resetWorkspace()"
+          class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/90 hover:bg-rose-500 text-white border border-rose-300/30 transition cursor-pointer"
+          title="Bersihkan seluruh data kelas untuk memulai pekerjaan baru"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       KONTEN UTAMA
+       ===================================================================== -->
+  <main class="no-print flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+
+    <!-- NAVIGASI TAB UTAMA (WALI KELAS VS PENILAIAN & CATATAN MENGAJI) -->
+    <nav class="card-surface p-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          id="tab-btn-walikelas"
+          onclick="CatatanApp.switchTab('walikelas')"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-800 text-white shadow-xs transition cursor-pointer"
+        >
+          <span>📝 Catatan Wali Kelas Rapor</span>
+        </button>
+        <button
+          type="button"
+          id="tab-btn-mengaji"
+          onclick="CatatanApp.switchTab('mengaji')"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 transition cursor-pointer"
+        >
+          <span>📖 Penilaian &amp; Catatan Mengaji</span>
+          <span id="tab-mengaji-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900">0</span>
+        </button>
+      </div>
+      <div class="text-[11px] font-bold text-slate-500 px-2 hidden md:block">
+        Predikat Mengaji: <span class="text-emerald-700">A (90–100)</span> • <span class="text-cyan-700">B (80–89)</span> • <span class="text-amber-700">C (70–79)</span> • <span class="text-rose-700">D (0–69)</span> • KKM: 70
+      </div>
+    </nav>
+
+    <!-- ===================================================================
+         PANEL 1: CATATAN WALI KELAS RAPOR
+         =================================================================== -->
+    <div id="panel-walikelas" class="space-y-3">
+
+    <!-- 1. DOCK UPLOAD EXCEL LEGER NILAI, REKAP ABSENSI & AKSI VARIASI KALIMAT -->
+    <section class="no-print card-surface p-3 sm:p-3.5 space-y-2.5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <!-- Tombol Sumber Data -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="document.getElementById('excel-leger-input').click()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-800 hover:bg-cyan-900 text-white shadow-xs transition cursor-pointer"
+            title="Unggah file Excel Leger Nilai Rapor Digital atau file Excel hasil unduhan aplikasi ini"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            <span>Upload Excel Leger Nilai (.xlsx)</span>
+          </button>
+          <input type="file" id="excel-leger-input" accept=".xlsx,.xls,.csv" onchange="CatatanApp.handleLegerUpload(event)" class="hidden" />
+
+          <button
+            type="button"
+            onclick="document.getElementById('excel-absen-input').click()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 transition cursor-pointer"
+            title="Unggah file Excel Rekap Absensi untuk memperbarui kolom S, I, A seluruh siswa"
+          >
+            <span>📅 Upload Rekap Absensi (.xlsx)</span>
+          </button>
+          <input type="file" id="excel-absen-input" accept=".xlsx,.xls,.csv" onchange="CatatanApp.handleAbsenUpload(event)" class="hidden" />
+
+          <button
+            type="button"
+            onclick="CatatanApp.openPasteModal()"
+            class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+          >
+            📋 Tempel Daftar Nama
+          </button>
+
+          <button
+            type="button"
+            onclick="CatatanApp.addStudentRow()"
+            class="px-2.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
+          >
+            + Siswa
+          </button>
+        </div>
+
+        <!-- Status & Tombol Acak Variasi Kalimat Massal -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="CatatanApp.shuffleAllVariations()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 transition cursor-pointer"
+            title="Acak ulang susunan kalimat seluruh siswa yang belum diedit manual"
+          >
+            <span>🔄 Variasikan Semua Kalimat</span>
+          </button>
+
+          <span id="save-status-badge" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+            💾 Tersimpan otomatis di perangkat
+          </span>
+        </div>
+      </div>
+
+      <!-- Baris Pencarian, Filter & Gaya Bahasa -->
+      <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <input
+              type="text"
+              id="search-student-input"
+              placeholder="Cari nama / NISN siswa..."
+              oninput="CatatanApp.onSearchChange(this.value)"
+              class="pl-7 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-cyan-700 focus:bg-white w-48 sm:w-56 transition"
+            />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+            <button type="button" id="filter-btn-all" onclick="CatatanApp.setFilter('all')" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">
+              Semua (<span id="stat-total-siswa">0</span>)
+            </button>
+            <button type="button" id="filter-btn-edited" onclick="CatatanApp.setFilter('edited')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">
+              Diedit Manual (<span id="stat-edited-count">0</span>)
+            </button>
+            <button type="button" id="filter-btn-attention" onclick="CatatanApp.setFilter('attention')" class="px-2.5 py-1 rounded-lg text-amber-800 hover:bg-amber-50 cursor-pointer">
+              Perlu Perhatian (<span id="stat-attention-count">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-[11px]">
+          <div class="flex items-center gap-1.5">
+            <label class="font-bold text-slate-600">Panjang:</label>
+            <select id="cfg-length-mode" onchange="CatatanApp.onGlobalSettingChange(true)" class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-300 font-bold text-slate-800 outline-none focus:border-cyan-700 cursor-pointer">
+              <option value="standard" selected>Standar (Natural)</option>
+              <option value="compact">Ringkas (≤ 250 kar • e-Rapor)</option>
+              <option value="detailed">Lengkap (Detail)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label class="font-bold text-slate-600">Sapaan:</label>
+            <select id="cfg-call-style" onchange="CatatanApp.onGlobalSettingChange(true)" class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-300 font-bold text-slate-800 outline-none focus:border-cyan-700 cursor-pointer">
+              <option value="ananda_first" selected>"Ananda [Nama]"</option>
+              <option value="first_only">Langsung "[Nama]"</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DAFTAR KARTU PENYUSUN CATATAN PER SISWA (4 PILAR + EDITOR BEBAS) -->
+    <section id="students-cards-container" class="space-y-3">
+      <!-- Dirender dinamis oleh JavaScript -->
+    </section>
+
+    </div>
+
+    <!-- ===================================================================
+         PANEL 2: PENILAIAN & CATATAN MENGAJI (RUBRIK KKM 70)
+         =================================================================== -->
+    <div id="panel-mengaji" class="hidden space-y-3">
+      <!-- Toolbar Penilaian Mengaji -->
+      <section class="card-surface p-3 sm:p-3.5 space-y-2.5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="document.getElementById('excel-mengaji-input').click()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs transition cursor-pointer"
+              title="Unggah file Excel Rekap Penilaian Mengaji hasil unduhan aplikasi ini"
+            >
+              <span>📥 Upload Excel Mengaji (.xlsx)</span>
+            </button>
+            <input type="file" id="excel-mengaji-input" accept=".xlsx,.xls,.csv" onchange="CatatanApp.handleMengajiExcelUpload(event)" class="hidden" />
+
+            <button
+              type="button"
+              onclick="CatatanApp.openPasteModal()"
+              class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            >
+              📋 Tempel Daftar Nama
+            </button>
+
+            <button
+              type="button"
+              onclick="CatatanApp.addStudentRow()"
+              class="px-2.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
+            >
+              + Siswa
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="CatatanApp.autoFillAllMengajiNotes()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-violet-50 hover:bg-violet-100 text-violet-900 border border-violet-200 transition cursor-pointer"
+              title="Susun otomatis draf Catatan Guru dari nilai/predikat yang menonjol & kurang pada siswa yang belum diisi"
+            >
+              <span>✨ Susun Otomatis Catatan Guru</span>
+            </button>
+
+            <span class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">
+              KKM: 70 • A: 90–100 | B: 80–89 | C: 70–79 | D: 0–69
+            </span>
+          </div>
+        </div>
+
+        <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <input
+                type="text"
+                id="search-mengaji-input"
+                placeholder="Cari nama siswa..."
+                oninput="CatatanApp.onMengajiSearchChange(this.value)"
+                class="pl-7 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-emerald-700 focus:bg-white w-48 sm:w-56 transition"
+              />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+              <button type="button" id="mengaji-filter-all" onclick="CatatanApp.setMengajiFilter('all')" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">
+                Semua (<span id="mengaji-stat-total">0</span>)
+              </button>
+              <button type="button" id="mengaji-filter-graded" onclick="CatatanApp.setMengajiFilter('graded')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">
+                Sudah Dinilai (<span id="mengaji-stat-graded">0</span>)
+              </button>
+              <button type="button" id="mengaji-filter-attention" onclick="CatatanApp.setMengajiFilter('attention')" class="px-2.5 py-1 rounded-lg text-amber-800 hover:bg-amber-50 cursor-pointer">
+                Di Bawah KKM / D (<span id="mengaji-stat-attention">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-500 font-semibold">
+            Isi <strong>Nilai (0–100)</strong> atau pilih <strong>Predikat</strong> → Deskripsi otomatis muncul, lalu lengkapi <strong>Catatan Guru</strong> di bawah kartu.
+          </div>
+        </div>
+      </section>
+
+      <!-- Daftar Kartu Rubrik Penilaian & Catatan Mengaji per Siswa -->
+      <section id="mengaji-cards-container" class="space-y-4">
+        <!-- Dirender dinamis oleh JavaScript -->
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // UTILITAS UI (TOAST, MODAL KONFIRMASI, POP-UP SUKSES ELEGAN)
+    // =========================================================================
+    const ToastUI = {
+      show(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const colors = {
+          success: 'bg-emerald-800 text-white border-emerald-700',
+          error: 'bg-rose-700 text-white border-rose-600',
+          warning: 'bg-amber-500 text-slate-950 border-amber-400',
+          info: 'bg-slate-900 text-white border-slate-700'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-bold transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3400);
+      }
+    };
+
+    const ModalUI = {
+      open({ title, message, confirmText = 'Ya, Lanjutkan', onConfirm }) {
+        const modal = document.getElementById('custom-modal');
+        document.getElementById('modal-title').textContent = title || 'Konfirmasi';
+        document.getElementById('modal-message').textContent = message || '';
+        const btn = document.getElementById('modal-confirm-btn');
+        btn.textContent = confirmText;
+        btn.onclick = () => {
+          this.close();
+          if (typeof onConfirm === 'function') onConfirm();
+        };
+        modal.classList.remove('hidden');
+      },
+      close() {
+        document.getElementById('custom-modal')?.classList.add('hidden');
+      }
+    };
+
+    const SuccessPopupUI = {
+      show({ mode = 'save', badgeText = '', titleText = '', subtitleText = '', statsHtml = '', descHtml = '' }) {
+        const overlay = document.getElementById('action-success-popup');
+        const card = document.getElementById('action-popup-card');
+        if (!overlay || !card) return;
+
+        const isUpload = mode === 'upload';
+        const topBar = document.getElementById('action-popup-topbar');
+        const ring = document.getElementById('action-popup-ring');
+        const iconBg = document.getElementById('action-popup-iconbg');
+        const badge = document.getElementById('action-popup-badge');
+        const titleEl = document.getElementById('action-popup-title');
+        const subEl = document.getElementById('action-popup-subtitle');
+        const statsEl = document.getElementById('action-popup-stats');
+        const descEl = document.getElementById('action-popup-desc');
+        const closeBtn = document.getElementById('action-popup-close-btn');
+
+        if (isUpload) {
+          topBar.className = 'absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-cyan-600 via-emerald-500 to-cyan-600';
+          ring.className = 'animate-ping-ring absolute inset-0 rounded-full bg-cyan-400/35';
+          iconBg.className = 'relative w-16 h-16 rounded-full bg-cyan-100 text-cyan-800 flex items-center justify-center shadow-inner';
+          badge.className = 'inline-block mt-3.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-cyan-100 text-cyan-900';
+          closeBtn.className = 'w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-cyan-800 hover:bg-cyan-900 text-white shadow-sm transition cursor-pointer';
+        } else {
+          topBar.className = 'absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-500 via-cyan-600 to-emerald-500';
+          ring.className = 'animate-ping-ring absolute inset-0 rounded-full bg-emerald-400/35';
+          iconBg.className = 'relative w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-inner';
+          badge.className = 'inline-block mt-3.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800';
+          closeBtn.className = 'w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition cursor-pointer';
+        }
+
+        badge.textContent = badgeText || (isUpload ? 'Data Berhasil Dimuat' : 'Pekerjaan Berhasil Disimpan');
+        titleEl.textContent = titleText || 'Berhasil!';
+        subEl.textContent = subtitleText || '';
+        statsEl.innerHTML = statsHtml || '';
+        descEl.innerHTML = descHtml || 'Seluruh pekerjaan terakhir Anda tersimpan otomatis di browser perangkat ini dan akan tetap tampil saat aplikasi dibuka ulang.';
+
+        card.classList.remove('animate-popup-card');
+        void card.offsetWidth;
+        card.classList.add('animate-popup-card');
+
+        overlay.classList.remove('hidden');
+        setTimeout(() => closeBtn?.focus(), 60);
+      },
+      close() {
+        document.getElementById('action-success-popup')?.classList.add('hidden');
+      }
+    };
+
+    // =========================================================================
+    // MESIN PERANGKAI KALIMAT NATURAL, BERVARIASI & PENILAIAN MENGAJI
+    // =========================================================================
+    const CatatanApp = {
+      STORAGE_KEY: 'mikurikulum_catatan_walikelas_rapor_v1',
+      activeTab: 'walikelas',
+      filterMode: 'all',
+      searchQuery: '',
+      mengajiFilterMode: 'all',
+      mengajiSearchQuery: '',
+      customTags: [],
+      activeStudentForTagIdx: null,
+
+      MENGAJI_RUBRIC: [
+        {
+          id: 'kelancaran',
+          group: 'utama',
+          no: 1,
+          name: 'KELANCARAN',
+          shortName: 'Kelancaran membaca',
+          kkm: 70,
+          descriptions: {
+            A: 'Sangat baik, membaca dengan lancar dan tidak terbata-bata.',
+            B: 'Sudah baik, membaca dengan lancar namun masih ada sedikit jeda.',
+            C: 'Cukup baik, namun masih banyak jeda dan perlu banyak latihan.',
+            D: 'Masih perlu bimbingan dan latihan lebih intensif.'
+          }
+        },
+        {
+          id: 'makhraj',
+          group: 'utama',
+          no: 2,
+          name: 'MAKHORIJUL HURUF',
+          shortName: 'Makhorijul huruf',
+          kkm: 70,
+          descriptions: {
+            A: 'Sangat baik, pengucapan huruf sudah tepat dan benar.',
+            B: 'Sudah baik dan sesuai namun masih perlu ditingkatkan.',
+            C: 'Cukup baik namun ada sedikit perbaikan.',
+            D: 'Masih perlu bimbingan dan latihan rutin.'
+          }
+        },
+        {
+          id: 'tajwid',
+          group: 'utama',
+          no: 3,
+          name: 'TAJWID',
+          shortName: 'Penguasaan tajwid',
+          kkm: 70,
+          descriptions: {
+            A: 'Sudah menguasai dengan sangat baik, konsisten dan mandiri.',
+            B: 'Sudah baik dan sesuai namun masih perlu ditingkatkan.',
+            C: 'Cukup baik, sudah mulai memahami namun masih perlu banyak latihan.',
+            D: 'Masih perlu bimbingan lebih intensif dan latihan rutin.'
+          }
+        },
+        {
+          id: 'suara',
+          group: 'utama',
+          no: 4,
+          name: 'SUARA & LAGU',
+          shortName: 'Suara dan lagu mengaji',
+          kkm: 70,
+          descriptions: {
+            A: 'Mengaji dengan nada yang baik dan stabil.',
+            B: 'Mengaji dengan nada yang baik namun kurang stabil.',
+            C: 'Suara terlalu pelan dan kurang jelas.',
+            D: 'Masih perlu banyak latihan.'
+          }
+        },
+        {
+          id: 'adab',
+          group: 'utama',
+          no: 5,
+          name: 'ADAB',
+          shortName: 'Adab dan ketertiban mengaji',
+          kkm: 70,
+          descriptions: {
+            A: 'Sikap dan adab sangat baik, sopan kepada guru dan teman, tertib dan disiplin selama kegiatan mengaji.',
+            B: 'Sikap dan adab sudah baik, sopan kepada guru dan teman, menjaga ketertiban selama mengaji dengan sedikit arahan.',
+            C: 'Sudah mulai menunjukkan sikap sopan dan menghargai guru namun masih memerlukan bimbingan dan pengingat dalam menjaga kedisiplinan dan ketertiban.',
+            D: 'Masih perlu bimbingan lebih intensif dalam menerapkan adab, kedisiplinan, dan menghargai guru.'
+          }
+        },
+        {
+          id: 'hafalan_sholat',
+          group: 'penunjang',
+          no: 1,
+          name: 'HAFALAN BACAAN SHOLAT',
+          shortName: 'Hafalan bacaan salat',
+          kkm: 70,
+          descriptions: {
+            A: 'Sudah sangat baik, hafal dengan lancar, benar, dan fasih tanpa bantuan.',
+            B: 'Sudah baik, hafal dengan lancar dan benar namun masih perlu sedikit bantuan.',
+            C: 'Hafal sebagian, masih terputus-putus dan perlu banyak bantuan.',
+            D: 'Belum hafal dan masih sulit dengan bantuan penuh.'
+          }
+        },
+        {
+          id: 'hafalan_doa',
+          group: 'penunjang',
+          no: 2,
+          name: 'HAFALAN DOA HARIAN',
+          shortName: 'Hafalan doa harian',
+          kkm: 70,
+          descriptions: {
+            A: 'Sudah sangat baik, hafal dengan lancar, benar, dan fasih tanpa bantuan.',
+            B: 'Sudah baik, hafal dengan lancar dan benar namun masih perlu sedikit bantuan.',
+            C: 'Hafal sebagian, masih terputus-putus dan perlu banyak bantuan.',
+            D: 'Belum hafal dan masih sulit dengan bantuan penuh.'
+          }
+        },
+        {
+          id: 'hafalan_surah',
+          group: 'penunjang',
+          no: 3,
+          name: 'HAFALAN SURAH PENDEK',
+          shortName: 'Hafalan surah pendek',
+          kkm: 70,
+          descriptions: {
+            A: 'Sudah sangat baik, hafal dengan lancar, benar, dan fasih tanpa bantuan.',
+            B: 'Sudah baik, hafal dengan lancar dan benar namun masih perlu sedikit bantuan.',
+            C: 'Hafal sebagian, masih terputus-putus dan perlu banyak bantuan.',
+            D: 'Belum hafal dan masih sulit dengan bantuan penuh.'
+          }
+        }
+      ],
+
+      SUBJECT_DICTIONARY: {
+        PABP: 'Pendidikan Agama dan Budi Pekerti',
+        PAI: 'Pendidikan Agama Islam',
+        PP: 'Pendidikan Pancasila',
+        PPKN: 'Pendidikan Pancasila',
+        BINDO: 'Bahasa Indonesia',
+        BIND: 'Bahasa Indonesia',
+        BI: 'Bahasa Indonesia',
+        MTK: 'Matematika',
+        MAT: 'Matematika',
+        IPAS: 'Ilmu Pengetahuan Alam dan Sosial',
+        IPA: 'Ilmu Pengetahuan Alam',
+        IPS: 'Ilmu Pengetahuan Sosial',
+        PJOK: 'Pendidikan Jasmani, Olahraga, dan Kesehatan',
+        PENJAS: 'Pendidikan Jasmani, Olahraga, dan Kesehatan',
+        SENI: 'Seni Budaya',
+        SBDP: 'Seni Budaya dan Prakarya',
+        BING: 'Bahasa Inggris',
+        'B.ING': 'Bahasa Inggris',
+        'B ING': 'Bahasa Inggris',
+        'M.B.K': 'Muatan Lokal Bahasa Kutai',
+        MBK: 'Muatan Lokal Bahasa Kutai',
+        MULOK: 'Muatan Lokal',
+        KODING: 'Koding dan Kecerdasan Artifisial',
+        INFORMATIKA: 'Informatika'
+      },
+
+      DEFAULT_BEHAVIOR_POSITIVE_TAGS: [
+        { id: 'sopan', label: 'Sopan & Santun', shortPhrase: 'bersikap sopan', phrase: 'bersikap sopan dan santun kepada guru maupun teman' },
+        { id: 'disiplin', label: 'Disiplin & Tertib', shortPhrase: 'disiplin', phrase: 'menunjukkan kedisiplinan serta ketertiban selama mengikuti pembelajaran' },
+        { id: 'aktif', label: 'Aktif Bertanya & Diskusi', shortPhrase: 'aktif berdiskusi', phrase: 'aktif bertanya dan berdiskusi saat kegiatan belajar berlangsung' },
+        { id: 'ramah', label: 'Ramah & Suka Menolong', shortPhrase: 'ramah kepada teman', phrase: 'ramah, mudah bergaul, dan ringan tangan membantu teman' },
+        { id: 'tanggungjawab', label: 'Bertanggung Jawab', shortPhrase: 'bertanggung jawab', phrase: 'bertanggung jawab dalam menyelesaikan setiap tugas yang diberikan' },
+        { id: 'mandiri', label: 'Mandiri & Tekun', shortPhrase: 'tekun dan mandiri', phrase: 'tekun, mandiri, dan bersungguh-sungguh saat mengerjakan tugas' }
+      ],
+
+      DEFAULT_BEHAVIOR_GROWTH_TAGS: [
+        { id: 'fokus', label: 'Perlu Lebih Fokus', shortPhrase: 'lebih fokus belajar', phrase: 'perlu meningkatkan konsentrasi agar lebih fokus menyimak penjelasan di kelas' },
+        { id: 'teliti', label: 'Tingkatkan Ketelitian', shortPhrase: 'lebih teliti', phrase: 'perlu membiasakan diri memeriksa kembali hasil pekerjaannya agar lebih teliti' },
+        { id: 'percayadiri', label: 'Lebih Percaya Diri', shortPhrase: 'lebih percaya diri', phrase: 'diharapkan lebih percaya diri dalam menyampaikan pendapat di depan kelas' },
+        { id: 'tenang', label: 'Kurangi Mengobrol', shortPhrase: 'menjaga ketenangan di kelas', phrase: 'perlu menjaga ketenangan dan mengurangi mengobrol saat jam pelajaran berlangsung' },
+        { id: 'latihan_membaca', label: 'Lebih Sering Berlatih Membaca', shortPhrase: 'lebih sering berlatih membaca', phrase: 'perlu lebih sering berlatih membaca secara rutin agar kelancaran dan pemahaman bacaannya semakin meningkat' },
+        { id: 'latihan_berhitung', label: 'Lebih Sering Berlatih Berhitung', shortPhrase: 'lebih sering berlatih berhitung', phrase: 'perlu lebih sering berlatih berhitung agar semakin terampil dan teliti dalam menyelesaikan soal' },
+        { id: 'pendampingan_ortu', label: 'Perlu Pendampingan Orang Tua', shortPhrase: 'pendampingan belajar orang tua', phrase: 'memerlukan pendampingan belajar secara rutin dari orang tua di rumah' },
+        { id: 'dukungan_ortu', label: 'Perlu Perhatian & Dukungan Orang Tua', shortPhrase: 'perhatian serta dukungan orang tua', phrase: 'membutuhkan perhatian serta dukungan penuh dari orang tua untuk menumbuhkan motivasi belajarnya' },
+        { id: 'tutur_kata', label: 'Kurangi Berkata Tidak Pantas', shortPhrase: 'menjaga tutur kata yang santun', phrase: 'perlu membiasakan diri menjaga tutur kata yang santun dan menghindari ucapan yang kurang pantas' },
+        { id: 'kurangi_game', label: 'Kurangi Bermain Game', shortPhrase: 'mengurangi waktu bermain gim', phrase: 'perlu mengurangi waktu bermain gim di rumah agar lebih fokus mengatur waktu belajar dan istirahat' },
+        { id: 'jangan_ganggu_teman', label: 'Jangan Mengganggu Teman', shortPhrase: 'menghargai teman tanpa mengganggu', phrase: 'perlu belajar menghargai kenyamanan belajar bersama dengan tidak mengganggu teman di kelas' },
+        { id: 'tingkatkan_adab', label: 'Tingkatkan Adab & Perilaku', shortPhrase: 'meningkatkan adab dan perilaku', phrase: 'perlu terus meningkatkan adab serta perilaku santun dalam bersikap sehari-hari' },
+        { id: 'tingkatkan_disiplin', label: 'Tingkatkan Kedisiplinan', shortPhrase: 'meningkatkan kedisiplinan', phrase: 'perlu meningkatkan kedisiplinan dalam menaati aturan dan tata tertib sekolah' },
+        { id: 'tepat_waktu', label: 'Lebih Tepat Waktu', shortPhrase: 'hadir lebih tepat waktu', phrase: 'diharapkan membiasakan diri hadir dan mengumpulkan tugas dengan lebih tepat waktu' }
+      ],
+
+      TALENT_QUICK_TAGS: [
+        'olahraga sepak bola',
+        'olahraga bulu tangkis',
+        'olahraga atletik',
+        'olahraga renang',
+        'seni menggambar dan melukis',
+        'seni tari dan musik',
+        'kegiatan kepramukaan',
+        'bidang keagamaan dan tahfiz'
+      ],
+
+      CUSTOM_TAG_PRESETS: [
+        {
+          category: 'religi_pos',
+          label: "Lancar Mengaji Al-Qur'an",
+          shortPhrase: "lancar mengaji Al-Qur'an",
+          phrase: "sudah lancar membaca Al-Qur'an dengan makhraj dan tajwid yang baik"
+        },
+        {
+          category: 'religi_pos',
+          label: 'Hafalan Juz Amma Baik',
+          shortPhrase: 'hafalan Juz Amma baik',
+          phrase: 'memiliki hafalan surat-surat pendek Juz Amma yang sangat baik dan lancar'
+        },
+        {
+          category: 'religi_pos',
+          label: 'Tertib Salat & Ibadah',
+          shortPhrase: 'tertib beribadah',
+          phrase: 'menunjukkan kedisiplinan dalam melaksanakan ibadah salat berjamaah dan pembiasaan keagamaan'
+        },
+        {
+          category: 'religi_warn',
+          label: "Lancarkan Bacaan Al-Qur'an",
+          shortPhrase: "perlu melancarkan bacaan Al-Qur'an",
+          phrase: "perlu lebih rutin berlatih mengaji agar kelancaran serta ketepatan tajwid bacaan Al-Qur'annya semakin meningkat"
+        },
+        {
+          category: 'religi_warn',
+          label: 'Bimbingan Mengaji Iqra',
+          shortPhrase: 'perlu bimbingan mengaji Iqra',
+          phrase: "memerlukan pendampingan dan latihan rutin mengaji Iqra di rumah agar segera lancar membaca Al-Qur'an"
+        },
+        {
+          category: 'religi_warn',
+          label: 'Dampingi Hafalan Surat Pendek',
+          shortPhrase: 'perlu mengulang hafalan surat pendek',
+          phrase: 'diharapkan lebih sering mengulang hafalan surat-surat pendek bersama orang tua di rumah'
+        }
+      ],
+
+      students: [],
+
+      getAllPositiveTags() {
+        const customPos = (this.customTags || []).filter(t => t.category === 'pos');
+        return [...this.DEFAULT_BEHAVIOR_POSITIVE_TAGS, ...customPos];
+      },
+
+      getAllGrowthTags() {
+        const customWarn = (this.customTags || []).filter(t => t.category === 'warn');
+        return [...this.DEFAULT_BEHAVIOR_GROWTH_TAGS, ...customWarn];
+      },
+
+      getAllReligiPosTags() {
+        return (this.customTags || []).filter(t => t.category === 'religi_pos');
+      },
+
+      getAllReligiWarnTags() {
+        return (this.customTags || []).filter(t => t.category === 'religi_warn');
+      },
+
+      getAllCustomTalentTags() {
+        return (this.customTags || []).filter(t => t.category === 'talent');
+      },
+
+      // =======================================================================
+      // HELPER BAHASA & PERANGKAI KALIMAT NATURAL WALI KELAS
+      // =======================================================================
+      escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      },
+
+      copyTextSafe(text) {
+        const temp = document.createElement('textarea');
+        temp.value = String(text ?? '');
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        temp.style.pointerEvents = 'none';
+        document.body.appendChild(temp);
+        temp.select();
+        temp.setSelectionRange(0, temp.value.length);
+        try {
+          document.execCommand('copy');
+        } catch (e) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(temp.value).catch(() => {});
+          }
+        }
+        temp.remove();
+      },
+
+      getCallName(fullName) {
+        const callStyle = document.getElementById('cfg-call-style')?.value || 'ananda_first';
+        const cleaned = String(fullName || 'Siswa')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const parts = cleaned.split(' ');
+        const skipFirst = ['MUHAMMAD', 'MUHAMAD', 'MOHAMMAD', 'MOCH', 'M', 'M.', 'AHMAD', 'SITI', 'NUR', 'ANDI', 'RAJA'];
+        let chosen = parts[0] || 'Siswa';
+        if (parts.length > 1 && skipFirst.includes(chosen.toUpperCase().replace(/\./g, ''))) {
+          chosen = parts[1];
+        }
+        const titleCase = chosen.charAt(0).toUpperCase() + chosen.slice(1).toLowerCase();
+        return callStyle === 'first_only' ? titleCase : `Ananda ${titleCase}`;
+      },
+
+      formatListId(items) {
+        const clean = items.filter(Boolean);
+        if (clean.length === 0) return '';
+        if (clean.length === 1) return clean[0];
+        if (clean.length === 2) return `${clean[0]} dan ${clean[1]}`;
+        return `${clean.slice(0, -1).join(', ')}, serta ${clean[clean.length - 1]}`;
+      },
+
+      capitalizeFirst(sentence) {
+        const s = String(sentence || '').trim();
+        if (!s) return '';
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      },
+
+      ensurePeriod(sentence) {
+        const s = String(sentence || '').trim();
+        if (!s) return '';
+        return /[.!?]$/.test(s) ? s : `${s}.`;
+      },
+
+      getAvgBadgeClasses(avgVal) {
+        if (avgVal === '' || avgVal === null || avgVal === undefined) return 'bg-white text-slate-700 border-slate-300';
+        const num = Number(avgVal);
+        if (Number.isNaN(num)) return 'bg-white text-slate-700 border-slate-300';
+        if (num >= 89) return 'bg-emerald-50 text-emerald-900 border-emerald-300';
+        if (num >= 80) return 'bg-cyan-50 text-cyan-950 border-cyan-300';
+        if (num >= 72) return 'bg-amber-50 text-amber-950 border-amber-300';
+        return 'bg-rose-50 text-rose-900 border-rose-300';
+      },
+
+      generateNaturalNote(student) {
+        const semMode = document.getElementById('cfg-semester-mode')?.value || 'ganjil';
+        const lengthMode = document.getElementById('cfg-length-mode')?.value || 'standard';
+        const nameCall = this.getCallName(student.nama);
+        const seed = Math.abs(Number(student.variantSeed || 0));
+
+        const avg = student.rataRata !== '' && student.rataRata !== null && student.rataRata !== undefined && !Number.isNaN(Number(student.rataRata))
+          ? Number(student.rataRata)
+          : null;
+        const mapel = String(student.mapelMenonjol || '').trim();
+        const customSnippet = String(student.catatanKhusus || '').trim();
+
+        let academicTier = 'baik';
+        if (avg !== null) {
+          if (avg >= 89) academicTier = 'sangat_baik';
+          else if (avg >= 80) academicTier = 'baik';
+          else if (avg >= 72) academicTier = 'cukup';
+          else academicTier = 'bimbingan';
+        }
+
+        const allPosTags = this.getAllPositiveTags();
+        const allWarnTags = this.getAllGrowthTags();
+        const allReligiPosTags = this.getAllReligiPosTags();
+        const allReligiWarnTags = this.getAllReligiWarnTags();
+
+        // MODE RINGKAS (<= 250 karakter — ramah batas kolom e-Rapor)
+        if (lengthMode === 'compact') {
+          const tierLabel = {
+            sangat_baik: 'sangat baik',
+            baik: 'baik',
+            cukup: 'cukup baik',
+            bimbingan: 'perlu pendampingan'
+          }[academicTier];
+
+          const s1 = mapel
+            ? `${nameCall} menunjukkan capaian belajar ${tierLabel}, menonjol pada ${mapel}.`
+            : `${nameCall} menunjukkan perkembangan belajar yang ${tierLabel} semester ini.`;
+
+          const posShort = (student.perilakuPos || [])
+            .map(id => allPosTags.find(t => t.id === id)?.shortPhrase)
+            .filter(Boolean);
+          const warnShort = (student.perilakuWarn || [])
+            .map(id => allWarnTags.find(t => t.id === id)?.shortPhrase)
+            .filter(Boolean);
+
+          let s2 = '';
+          if (posShort.length > 0 && warnShort.length > 0) {
+            s2 = `Di kelas ${this.formatListId(posShort)}, namun perlu ${this.formatListId(warnShort)}.`;
+          } else if (posShort.length > 0) {
+            s2 = `Kesehariannya ${this.formatListId(posShort)}.`;
+          } else if (warnShort.length > 0) {
+            s2 = `Ke depannya perlu ${this.formatListId(warnShort)}.`;
+          }
+
+          const relPosShort = (student.religiPos || [])
+            .map(id => allReligiPosTags.find(t => t.id === id)?.shortPhrase)
+            .filter(Boolean);
+          const relWarnShort = (student.religiWarn || [])
+            .map(id => allReligiWarnTags.find(t => t.id === id)?.shortPhrase)
+            .filter(Boolean);
+
+          let sReligi = '';
+          if (relPosShort.length > 0 && relWarnShort.length > 0) {
+            sReligi = `Dalam mengaji ${this.formatListId(relPosShort)}, namun ${this.formatListId(relWarnShort)}.`;
+          } else if (relPosShort.length > 0) {
+            sReligi = `Dalam mengaji ${this.formatListId(relPosShort)}.`;
+          } else if (relWarnShort.length > 0) {
+            sReligi = `Dalam mengaji ${this.formatListId(relWarnShort)}.`;
+          }
+
+          const a = Number(student.alpha || 0);
+          let s3 = '';
+          if (a >= 1) {
+            s3 = 'Tingkatkan kedisiplinan kehadiran ke sekolah.';
+          } else if (customSnippet) {
+            s3 = this.ensurePeriod(this.capitalizeFirst(customSnippet));
+          } else if (student.potensi) {
+            s3 = `Terus kembangkan bakat pada ${String(student.potensi).trim().toLowerCase()}.`;
+          }
+
+          const closingCompact = semMode === 'ganjil'
+            ? 'Pertahankan semangat belajarnya!'
+            : semMode === 'kenaikan'
+              ? 'Selamat naik kelas, teruslah berprestasi!'
+              : 'Selamat lulus SD, semoga sukses di SMP!';
+
+          return [this.capitalizeFirst(s1), s2, sReligi, s3, closingCompact].filter(Boolean).join(' ');
+        }
+
+        // MODE STANDAR & LENGKAP
+        const academicTemplates = {
+          sangat_baik: [
+            () => mapel
+              ? `${nameCall} menunjukkan perkembangan belajar yang sangat memuaskan sepanjang semester ini, terutama terlihat menonjol pada mata pelajaran ${mapel}.`
+              : `${nameCall} berhasil meraih capaian belajar yang sangat memuaskan di berbagai mata pelajaran sepanjang semester ini.`,
+            () => mapel
+              ? `Sepanjang semester ini, ${nameCall} menampilkan performa akademik yang sangat baik dan konsisten, dengan keunggulan yang menonjol pada mata pelajaran ${mapel}.`
+              : `Sepanjang semester ini, ${nameCall} menampilkan performa akademik yang sangat baik dan konsisten pada seluruh mata pelajaran.`,
+            () => mapel
+              ? `Capaian akademik ${nameCall} berkembang sangat pesat dan membanggakan, khususnya pada mata pelajaran ${mapel} yang dikuasainya dengan sangat baik.`
+              : `Capaian akademik ${nameCall} berkembang sangat pesat dan membanggakan di seluruh bidang studi.`,
+            () => mapel
+              ? `${nameCall} memiliki pemahaman materi pelajaran yang sangat baik, dengan prestasi akademik yang paling menonjol di bidang ${mapel}.`
+              : `${nameCall} memiliki pemahaman materi pelajaran yang sangat baik dan mampu mempertahankan hasil belajarnya dengan konsisten.`
+          ],
+          baik: [
+            () => mapel
+              ? `${nameCall} menunjukkan perkembangan akademik yang baik selama mengikuti pembelajaran, terutama terlihat menonjol pada mata pelajaran ${mapel}.`
+              : `${nameCall} menunjukkan perkembangan akademik yang baik dan stabil di berbagai mata pelajaran.`,
+            () => mapel
+              ? `Secara akademik, ${nameCall} mampu mengikuti seluruh rangkaian pembelajaran dengan baik serta tampak menonjol pada mata pelajaran ${mapel}.`
+              : `Secara akademik, ${nameCall} mampu mengikuti seluruh rangkaian pembelajaran dengan baik dan penuh semangat.`,
+            () => mapel
+              ? `Hasil belajar ${nameCall} pada semester ini tergolong baik, dengan ketertarikan dan penguasaan yang menonjol di mata pelajaran ${mapel}.`
+              : `Hasil belajar ${nameCall} pada semester ini tergolong baik dan terus menunjukkan kemajuan positif.`,
+            () => mapel
+              ? `${nameCall} mampu menyerap materi pembelajaran dengan baik, khususnya pada mata pelajaran ${mapel} yang menjadi salah satu keunggulannya.`
+              : `${nameCall} mampu menyerap materi pembelajaran dengan baik dan menyelesaikan tugas-tugas belajarnya secara teratur.`
+          ],
+          cukup: [
+            () => mapel
+              ? `${nameCall} menunjukkan perkembangan belajar yang cukup baik dan terlihat lebih menonjol pada mata pelajaran ${mapel}, namun tetap perlu lebih giat berlatih pada materi lainnya.`
+              : `${nameCall} menunjukkan perkembangan belajar yang cukup baik, namun perlu membiasakan diri mengulang pelajaran di rumah agar hasilnya semakin optimal.`,
+            () => mapel
+              ? `Dalam kegiatan akademik, ${nameCall} memiliki potensi yang cukup baik terutama pada mata pelajaran ${mapel}, dan akan semakin berkembang apabila lebih tekun berlatih.`
+              : `Dalam kegiatan akademik, ${nameCall} sudah berusaha mengikuti pembelajaran dengan cukup baik dan perlu terus didorong agar lebih percaya diri.`,
+            () => mapel
+              ? `${nameCall} mulai menunjukkan kemajuan pada mata pelajaran ${mapel}, sementara pada mata pelajaran lain masih perlu pendampingan dan latihan rutin.`
+              : `${nameCall} mulai menunjukkan kemajuan belajar yang positif, meski masih membutuhkan latihan rutin untuk memperkuat pemahaman materinya.`
+          ],
+          bimbingan: [
+            () => mapel
+              ? `${nameCall} menunjukkan minat yang baik pada mata pelajaran ${mapel}, namun secara umum masih memerlukan pendampingan belajar yang lebih intensif di sekolah maupun di rumah.`
+              : `${nameCall} masih memerlukan bimbingan serta pendampingan belajar yang lebih intensif agar dapat memahami materi dasar dengan lebih baik.`,
+            () => mapel
+              ? `Meskipun sudah tampak tertarik pada mata pelajaran ${mapel}, ${nameCall} tetap perlu mendapat perhatian dan latihan tambahan secara bertahap pada mata pelajaran lainnya.`
+              : `${nameCall} perlu terus dimotivasi dan didampingi secara rutin dalam belajar agar kepercayaan diri serta pemahaman materinya meningkat.`
+          ]
+        };
+
+        const acadPool = academicTemplates[academicTier];
+        const sentenceAcademic = acadPool[seed % acadPool.length]();
+
+        // Bagian Perilaku Sehari-hari di Kelas
+        const posPhrases = (student.perilakuPos || [])
+          .map(id => allPosTags.find(t => t.id === id)?.phrase)
+          .filter(Boolean);
+        const warnPhrases = (student.perilakuWarn || [])
+          .map(id => allWarnTags.find(t => t.id === id)?.phrase)
+          .filter(Boolean);
+
+        let sentenceBehavior = '';
+        if (posPhrases.length > 0 && warnPhrases.length > 0) {
+          const posText = this.formatListId(posPhrases);
+          const warnText = this.formatListId(warnPhrases);
+          const mixStyles = [
+            `Dalam keseharian di kelas, ${nameCall} ${posText}, namun ${warnText}.`,
+            `Di lingkungan kelas, ${nameCall} dikenal ${posText}; ke depannya ${warnText}.`,
+            `Sikap ${nameCall} sehari-hari tergolong positif karena ${posText}, meski tetap ${warnText}.`
+          ];
+          sentenceBehavior = mixStyles[(seed + 1) % mixStyles.length];
+        } else if (posPhrases.length > 0) {
+          const posText = this.formatListId(posPhrases);
+          const posStyles = [
+            `Dalam keseharian di kelas, ${nameCall} dikenal ${posText}.`,
+            `Di lingkungan sekolah, ${nameCall} senantiasa ${posText}.`,
+            `Perilaku ${nameCall} selama mengikuti kegiatan belajar sangat terpuji karena selalu ${posText}.`,
+            `Sehari-hari di kelas, ${nameCall} ${posText} sehingga menciptakan suasana belajar yang nyaman.`
+          ];
+          sentenceBehavior = posStyles[(seed + 2) % posStyles.length];
+        } else if (warnPhrases.length > 0) {
+          const warnText = this.formatListId(warnPhrases);
+          const warnStyles = [
+            `Dalam keseharian di kelas, ${nameCall} ${warnText}.`,
+            `Untuk mendukung proses belajarnya di kelas, ${nameCall} ${warnText}.`
+          ];
+          sentenceBehavior = warnStyles[seed % warnStyles.length];
+        }
+
+        // Bagian Keagamaan / Mengaji
+        const relPosPhrases = (student.religiPos || [])
+          .map(id => allReligiPosTags.find(t => t.id === id)?.phrase)
+          .filter(Boolean);
+        const relWarnPhrases = (student.religiWarn || [])
+          .map(id => allReligiWarnTags.find(t => t.id === id)?.phrase)
+          .filter(Boolean);
+
+        let sentenceReligi = '';
+        if (relPosPhrases.length > 0 && relWarnPhrases.length > 0) {
+          sentenceReligi = `Dalam bidang keagamaan dan mengaji, ${nameCall} ${this.formatListId(relPosPhrases)}, namun ${this.formatListId(relWarnPhrases)}.`;
+        } else if (relPosPhrases.length > 0) {
+          sentenceReligi = `Dalam bidang keagamaan dan mengaji, ${nameCall} ${this.formatListId(relPosPhrases)}.`;
+        } else if (relWarnPhrases.length > 0) {
+          sentenceReligi = `Dalam bidang keagamaan dan mengaji, ${nameCall} ${this.formatListId(relWarnPhrases)}.`;
+        }
+
+        // Bagian Kehadiran (Sakit, Izin, Alpha)
+        const s = Number(student.sakit || 0);
+        const i = Number(student.izin || 0);
+        const a = Number(student.alpha || 0);
+
+        let sentenceAttendance = '';
+        if (s === 0 && i === 0 && a === 0) {
+          const perfectAttend = [
+            `Kedisiplinan kehadirannya pun patut diapresiasi karena selalu hadir penuh tanpa pernah absen.`,
+            `Selain itu, ${nameCall} memiliki catatan kehadiran yang sangat disiplin dengan hadir 100% sepanjang semester.`,
+            `Kedisiplinannya dalam hadir tepat waktu ke sekolah tanpa ketidakhadiran juga menjadi teladan yang baik.`
+          ];
+          sentenceAttendance = perfectAttend[seed % perfectAttend.length];
+        } else if (a === 0 && (s + i) <= 3) {
+          if (lengthMode === 'detailed') {
+            const goodAttend = [
+              `Kedisiplinan hadir ke sekolah juga terjaga dengan baik tanpa catatan ketidakhadiran tanpa keterangan.`,
+              `Selain itu, ${nameCall} menunjukkan komitmen hadir yang baik ke sekolah sepanjang semester ini.`
+            ];
+            sentenceAttendance = goodAttend[(seed + 1) % goodAttend.length];
+          }
+        } else if (a === 0 && s >= 4) {
+          sentenceAttendance = `Meskipun sempat beberapa kali berhalangan hadir karena sakit, semangat belajarnya tetap terjaga; semoga kesehatan ${nameCall} senantiasa terjaga dengan baik.`;
+        } else if (a >= 3) {
+          sentenceAttendance = `Namun demikian, ${nameCall} perlu meningkatkan kedisiplinan kehadiran ke sekolah agar tidak tertinggal materi pembelajaran di kelas.`;
+        } else if (a >= 1) {
+          sentenceAttendance = `Ke depannya, ${nameCall} diharapkan dapat menjaga konsistensi kehadiran ke sekolah agar proses belajarnya berjalan lebih maksimal.`;
+        }
+
+        // Bagian Potensi Nonakademik
+        const potensiRaw = String(student.potensi || '').trim();
+        let sentenceTalent = '';
+        if (potensiRaw) {
+          const cleanPotensi = potensiRaw.charAt(0).toLowerCase() + potensiRaw.slice(1);
+          const talentStyles = [
+            `Di luar bidang akademik, ${nameCall} juga memiliki minat dan potensi yang baik pada ${cleanPotensi} yang layak terus diasah.`,
+            `Bakat serta antusiasme ${nameCall} dalam ${cleanPotensi} juga tampak menonjol dan diharapkan terus berkembang secara positif.`,
+            `Selain itu, ${nameCall} menunjukkan ketertarikan yang tinggi di bidang ${cleanPotensi} sebagai bagian dari pengembangan potensi dirinya.`,
+            `Potensi nonakademik ${nameCall} pada ${cleanPotensi} juga terlihat menjanjikan dan patut terus didukung.`
+          ];
+          sentenceTalent = talentStyles[(seed + 3) % talentStyles.length];
+        }
+
+        // Sisipan Khusus Opsional dari Wali Kelas
+        const sentenceCustom = customSnippet
+          ? this.ensurePeriod(this.capitalizeFirst(customSnippet))
+          : '';
+
+        // Kalimat Penutup sesuai Konteks Semester
+        let sentenceClosing = '';
+        if (semMode === 'ganjil') {
+          const ganjilClosings = [
+            `Tetap pertahankan semangat belajar dan kebiasaan baik ini pada semester berikutnya.`,
+            `Teruslah bersemangat mengembangkan diri agar meraih hasil yang lebih gemilang di semester genap nanti.`,
+            `Semoga semangat positif ini terus terjaga pada semester mendatang.`
+          ];
+          sentenceClosing = ganjilClosings[seed % ganjilClosings.length];
+        } else if (semMode === 'kenaikan') {
+          const kenaikanClosings = [
+            `Selamat atas kenaikan kelasnya, teruslah belajar dengan tekun dan penuh percaya diri di jenjang kelas berikutnya.`,
+            `Selamat melangkah ke kelas yang baru; pertahankan sikap terpuji dan semangat berprestasi.`,
+            `Semoga keberhasilan naik kelas ini menjadi motivasi untuk meraih prestasi yang lebih baik lagi.`
+          ];
+          sentenceClosing = kenaikanClosings[seed % kenaikanClosings.length];
+        } else {
+          const kelulusanClosings = [
+            `Selamat atas kelulusannya dari jenjang sekolah dasar; semoga sukses menempuh pendidikan di jenjang SMP dan senantiasa menjaga akhlak mulia.`,
+            `Selamat menempuh perjalanan baru di jenjang sekolah menengah pertama, teruslah berkarya dan jadilah pribadi yang membanggakan orang tua maupun guru.`,
+            `Doa terbaik menyertai langkah ${nameCall} di jenjang pendidikan berikutnya; tetaplah rendah hati, disiplin, dan semangat dalam meraih cita-cita.`
+          ];
+          sentenceClosing = kelulusanClosings[seed % kelulusanClosings.length];
+        }
+
+        return [
+          this.capitalizeFirst(sentenceAcademic),
+          sentenceBehavior,
+          sentenceReligi,
+          sentenceAttendance,
+          sentenceTalent,
+          sentenceCustom,
+          sentenceClosing
+        ].filter(Boolean).join(' ');
+      },
+
+      // =======================================================================
+      // PENGELOLAAN MODAL TAG KUSTOM
+      // =======================================================================
+      openCustomTagModal(studentIdx = null, defaultCategory = 'religi_pos') {
+        this.activeStudentForTagIdx = studentIdx;
+        const catEl = document.getElementById('custom-tag-category');
+        const labelEl = document.getElementById('custom-tag-label');
+        const shortEl = document.getElementById('custom-tag-short');
+        const phraseEl = document.getElementById('custom-tag-phrase');
+
+        if (catEl) catEl.value = defaultCategory;
+        if (labelEl) labelEl.value = '';
+        if (shortEl) shortEl.value = '';
+        if (phraseEl) phraseEl.value = '';
+
+        this.onCustomTagCategoryChange();
+        document.getElementById('custom-tag-modal')?.classList.remove('hidden');
+        setTimeout(() => labelEl?.focus(), 50);
+      },
+
+      closeCustomTagModal() {
+        document.getElementById('custom-tag-modal')?.classList.add('hidden');
+        this.activeStudentForTagIdx = null;
+      },
+
+      onCustomTagCategoryChange() {
+        const cat = document.getElementById('custom-tag-category')?.value || 'religi_pos';
+        const shortGroup = document.getElementById('custom-tag-short-group');
+        const phraseLabel = document.getElementById('custom-tag-phrase-label');
+        const phraseInput = document.getElementById('custom-tag-phrase');
+
+        if (cat === 'talent') {
+          shortGroup?.classList.add('hidden');
+          if (phraseLabel) phraseLabel.textContent = 'Frasa Bakat / Potensi (mengikuti "... memiliki potensi pada ..."):';
+          if (phraseInput) phraseInput.placeholder = 'Contoh: seni kaligrafi dan tilawah Al-Qur\'an';
+        } else {
+          shortGroup?.classList.remove('hidden');
+          if (phraseLabel) phraseLabel.textContent = 'Frasa Kalimat Lengkap (mengikuti subjek "Ananda ..."):';
+          if (phraseInput) phraseInput.placeholder = 'Contoh: sudah lancar membaca Al-Qur\'an dengan tajwid dan makhraj yang baik';
+        }
+      },
+
+      applyCustomTagPreset(presetIdx) {
+        const preset = this.CUSTOM_TAG_PRESETS[presetIdx];
+        if (!preset) return;
+        const catEl = document.getElementById('custom-tag-category');
+        const labelEl = document.getElementById('custom-tag-label');
+        const shortEl = document.getElementById('custom-tag-short');
+        const phraseEl = document.getElementById('custom-tag-phrase');
+
+        if (catEl) catEl.value = preset.category;
+        if (labelEl) labelEl.value = preset.label;
+        if (shortEl) shortEl.value = preset.shortPhrase;
+        if (phraseEl) phraseEl.value = preset.phrase;
+        this.onCustomTagCategoryChange();
+      },
+
+      saveCustomTag() {
+        const category = document.getElementById('custom-tag-category')?.value || 'religi_pos';
+        const label = String(document.getElementById('custom-tag-label')?.value || '').trim();
+        const shortPhrase = String(document.getElementById('custom-tag-short')?.value || '').trim();
+        const phrase = String(document.getElementById('custom-tag-phrase')?.value || '').trim();
+
+        if (!label || !phrase) {
+          ToastUI.show('Isi Label Tombol dan Frasa Kalimat terlebih dahulu.', 'warning');
+          return;
+        }
+
+        const newTag = {
+          id: `CTAG-${Date.now()}`,
+          category,
+          label,
+          shortPhrase: shortPhrase || label.toLowerCase(),
+          phrase,
+          isCustom: true
+        };
+
+        this.customTags.push(newTag);
+
+        if (this.activeStudentForTagIdx !== null && this.students[this.activeStudentForTagIdx]) {
+          const st = this.students[this.activeStudentForTagIdx];
+          if (category === 'talent') {
+            st.potensi = newTag.phrase;
+          } else {
+            const fieldMap = {
+              pos: 'perilakuPos',
+              warn: 'perilakuWarn',
+              religi_pos: 'religiPos',
+              religi_warn: 'religiWarn'
+            };
+            const fieldName = fieldMap[category] || 'religiPos';
+            if (!Array.isArray(st[fieldName])) st[fieldName] = [];
+            st[fieldName].push(newTag.id);
+          }
+          st.customEdited = false;
+          st.catatan = this.generateNaturalNote(st);
+        }
+
+        this.closeCustomTagModal();
+        this.saveWorkspace();
+        this.render();
+        ToastUI.show(`Tag kustom "${label}" berhasil ditambahkan!`, 'success');
+      },
+
+      deleteCustomTag(event, category, tagId) {
+        if (event) event.stopPropagation();
+        this.customTags = (this.customTags || []).filter(t => t.id !== tagId);
+
+        const fieldMap = {
+          pos: 'perilakuPos',
+          warn: 'perilakuWarn',
+          religi_pos: 'religiPos',
+          religi_warn: 'religiWarn'
+        };
+        const fieldName = fieldMap[category];
+
+        this.students.forEach(st => {
+          if (fieldName && Array.isArray(st[fieldName])) {
+            st[fieldName] = st[fieldName].filter(id => id !== tagId);
+          }
+          if (!st.customEdited) {
+            st.catatan = this.generateNaturalNote(st);
+          }
+        });
+
+        this.saveWorkspace();
+        this.render();
+        ToastUI.show('Tag kustom dihapus.', 'info');
+      },
+
+      // =======================================================================
+      // INISIALISASI & TAB PENILAIAN MENGAJI
+      // =======================================================================
+      init() {
+        const loaded = this.loadWorkspace();
+        if (!loaded) {
+          this.students = [
+            {
+              id: 'CW-1',
+              nisn: '0124169768',
+              nama: 'ABIZAR AL GIFARI',
+              rataRata: 88.6,
+              mapelMenonjol: 'Matematika dan PJOK',
+              perilakuPos: ['sopan', 'aktif'],
+              perilakuWarn: [],
+              religiPos: [],
+              religiWarn: [],
+              sakit: 1,
+              izin: 0,
+              alpha: 0,
+              potensi: 'olahraga sepak bola',
+              catatanKhusus: '',
+              variantSeed: 0,
+              catatan: '',
+              customEdited: false
+            },
+            {
+              id: 'CW-2',
+              nisn: '0121942654',
+              nama: 'AHMAD RIFALDY',
+              rataRata: 81.4,
+              mapelMenonjol: 'Ilmu Pengetahuan Alam dan Sosial',
+              perilakuPos: ['ramah'],
+              perilakuWarn: ['fokus'],
+              religiPos: [],
+              religiWarn: [],
+              sakit: 0,
+              izin: 1,
+              alpha: 2,
+              potensi: 'olahraga bulu tangkis',
+              catatanKhusus: '',
+              variantSeed: 1,
+              catatan: '',
+              customEdited: false
+            },
+            {
+              id: 'CW-3',
+              nisn: '0128391042',
+              nama: 'AIRA ADELIA',
+              rataRata: 91.2,
+              mapelMenonjol: 'Bahasa Indonesia dan Seni Budaya',
+              perilakuPos: ['disiplin', 'tanggungjawab'],
+              perilakuWarn: [],
+              religiPos: [],
+              religiWarn: [],
+              sakit: 0,
+              izin: 0,
+              alpha: 0,
+              potensi: 'seni menggambar dan melukis',
+              catatanKhusus: '',
+              variantSeed: 2,
+              catatan: '',
+              customEdited: false
+            }
+          ];
+          this.students.forEach(st => {
+            this.ensureMengajiData(st);
+            st.catatan = this.generateNaturalNote(st);
+          });
+          this.saveWorkspace();
+        } else {
+          this.students.forEach(st => this.ensureMengajiData(st));
+        }
+        this.render();
+        this.renderMengaji();
+      },
+
+      switchTab(tabName) {
+        this.activeTab = tabName === 'mengaji' ? 'mengaji' : 'walikelas';
+        const btnWali = document.getElementById('tab-btn-walikelas');
+        const btnMengaji = document.getElementById('tab-btn-mengaji');
+        const panelWali = document.getElementById('panel-walikelas');
+        const panelMengaji = document.getElementById('panel-mengaji');
+
+        if (this.activeTab === 'mengaji') {
+          btnWali.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-cyan-50 text-slate-700 hover:text-cyan-900 transition cursor-pointer';
+          btnMengaji.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-700 text-white shadow-xs transition cursor-pointer';
+          panelWali?.classList.add('hidden');
+          panelMengaji?.classList.remove('hidden');
+          this.renderMengaji();
+        } else {
+          btnWali.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-800 text-white shadow-xs transition cursor-pointer';
+          btnMengaji.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 transition cursor-pointer';
+          panelMengaji?.classList.add('hidden');
+          panelWali?.classList.remove('hidden');
+          this.render();
+        }
+      },
+
+      ensureMengajiData(student) {
+        if (!student.mengaji || typeof student.mengaji !== 'object') {
+          student.mengaji = { scores: {}, catatanGuru: '' };
+        }
+        if (!student.mengaji.scores || typeof student.mengaji.scores !== 'object') {
+          student.mengaji.scores = {};
+        }
+        this.MENGAJI_RUBRIC.forEach(item => {
+          if (!student.mengaji.scores[item.id] || typeof student.mengaji.scores[item.id] !== 'object') {
+            student.mengaji.scores[item.id] = { nilai: '', predikat: '' };
+          }
+        });
+        if (typeof student.mengaji.catatanGuru !== 'string') {
+          student.mengaji.catatanGuru = '';
+        }
+        return student.mengaji;
+      },
+
+      scoreToMengajiPredikat(val) {
+        if (val === '' || val === null || val === undefined) return '';
+        const num = Number(val);
+        if (Number.isNaN(num)) return '';
+        if (num >= 90) return 'A';
+        if (num >= 80) return 'B';
+        if (num >= 70) return 'C';
+        return 'D';
+      },
+
+      getMengajiPredikatBadgeClass(pred) {
+        if (pred === 'A') return 'bg-emerald-100 text-emerald-900 border-emerald-400';
+        if (pred === 'B') return 'bg-cyan-100 text-cyan-950 border-cyan-400';
+        if (pred === 'C') return 'bg-amber-100 text-amber-950 border-amber-400';
+        if (pred === 'D') return 'bg-rose-100 text-rose-900 border-rose-400';
+        return 'bg-white text-slate-700 border-slate-300';
+      },
+
+      getMengajiDescription(aspectId, predikat) {
+        const rubricItem = this.MENGAJI_RUBRIC.find(r => r.id === aspectId);
+        if (!rubricItem || !predikat) return '';
+        return rubricItem.descriptions[predikat] || '';
+      },
+
+      calculateMengajiSummary(student) {
+        const m = this.ensureMengajiData(student);
+        const numericScores = [];
+        const evaluatedItems = [];
+        const predRank = { A: 4, B: 3, C: 2, D: 1 };
+
+        this.MENGAJI_RUBRIC.forEach(item => {
+          const entry = m.scores[item.id] || { nilai: '', predikat: '' };
+          const hasNum = entry.nilai !== '' && entry.nilai !== null && !Number.isNaN(Number(entry.nilai));
+          const numVal = hasNum ? Number(entry.nilai) : null;
+          const pred = entry.predikat || (hasNum ? this.scoreToMengajiPredikat(numVal) : '');
+
+          if (hasNum) numericScores.push(numVal);
+          if (pred) {
+            evaluatedItems.push({
+              id: item.id,
+              name: item.name,
+              shortName: item.shortName,
+              nilai: numVal,
+              predikat: pred,
+              rank: predRank[pred] || 0
+            });
+          }
+        });
+
+        const avg = numericScores.length > 0
+          ? Math.round((numericScores.reduce((a, b) => a + b, 0) / numericScores.length) * 10) / 10
+          : null;
+        const avgPredikat = avg !== null ? this.scoreToMengajiPredikat(avg) : '';
+
+        const topItems = evaluatedItems.filter(it => it.predikat === 'A' || (it.nilai !== null && it.nilai >= 90));
+        const strongBItems = topItems.length === 0
+          ? evaluatedItems.filter(it => it.predikat === 'B')
+          : [];
+        const lowItems = evaluatedItems.filter(it => it.predikat === 'C' || it.predikat === 'D' || (it.nilai !== null && it.nilai < 70));
+        const hasAttention = evaluatedItems.some(it => it.predikat === 'D' || (it.nilai !== null && it.nilai < 70));
+
+        return {
+          avg,
+          avgPredikat,
+          filledCount: evaluatedItems.length,
+          topItems: topItems.length > 0 ? topItems : strongBItems,
+          lowItems,
+          hasAttention
+        };
+      },
+
+      generateMengajiTeacherNote(student) {
+        const nameCall = this.getCallName(student.nama);
+        const summary = this.calculateMengajiSummary(student);
+
+        if (summary.filledCount === 0) {
+          return `${nameCall} diharapkan terus semangat mengikuti pembelajaran mengaji dan murojaah hafalan secara rutin bersama guru maupun orang tua.`;
+        }
+
+        const parts = [];
+
+        if (summary.topItems.length > 0) {
+          const topNames = this.formatListId(summary.topItems.slice(0, 3).map(it => it.shortName.toLowerCase()));
+          const isPredA = summary.topItems[0].predikat === 'A';
+          parts.push(
+            isPredA
+              ? `${nameCall} menunjukkan capaian mengaji yang sangat baik dan menonjol pada aspek ${topNames}.`
+              : `${nameCall} menunjukkan capaian mengaji yang baik pada aspek ${topNames}.`
+          );
+        }
+
+        if (summary.lowItems.length > 0) {
+          const dItems = summary.lowItems.filter(it => it.predikat === 'D');
+          const cItems = summary.lowItems.filter(it => it.predikat === 'C');
+
+          if (dItems.length > 0) {
+            const dNames = this.formatListId(dItems.map(it => it.shortName.toLowerCase()));
+            parts.push(`Namun demikian, masih memerlukan bimbingan lebih intensif dan latihan rutin pada ${dNames}.`);
+          }
+          if (cItems.length > 0) {
+            const cNames = this.formatListId(cItems.map(it => it.shortName.toLowerCase()));
+            parts.push(
+              dItems.length > 0
+                ? `Selain itu, perlu lebih sering berlatih pada ${cNames} agar hasilnya semakin meningkat.`
+                : `Ke depannya perlu lebih banyak berlatih dan pendampingan pada ${cNames} agar semakin lancar dan percaya diri.`
+            );
+          }
+        } else {
+          parts.push(`Pertahankan kedisiplinan mengaji dan rutin mengulang hafalan di rumah agar bacaannya semakin fasih.`);
+        }
+
+        return parts.join(' ');
+      },
+
+      onMengajiScoreChange(idx, aspectId, rawVal) {
+        const st = this.students[idx];
+        if (!st) return;
+        const m = this.ensureMengajiData(st);
+
+        if (rawVal === '' || rawVal === null) {
+          m.scores[aspectId].nilai = '';
+          m.scores[aspectId].predikat = '';
+        } else {
+          let num = Number(rawVal);
+          if (Number.isNaN(num)) num = 0;
+          num = Math.max(0, Math.min(100, num));
+          m.scores[aspectId].nilai = num;
+          m.scores[aspectId].predikat = this.scoreToMengajiPredikat(num);
+        }
+
+        this.saveWorkspace();
+        this.renderMengaji();
+      },
+
+      onMengajiPredikatChange(idx, aspectId, predVal) {
+        const st = this.students[idx];
+        if (!st) return;
+        const m = this.ensureMengajiData(st);
+        m.scores[aspectId].predikat = predVal || '';
+        if (!predVal) {
+          m.scores[aspectId].nilai = '';
+        }
+        this.saveWorkspace();
+        this.renderMengaji();
+      },
+
+      onMengajiNoteInput(idx, val) {
+        const st = this.students[idx];
+        if (!st) return;
+        const m = this.ensureMengajiData(st);
+        m.catatanGuru = val;
+        this.saveWorkspace();
+      },
+
+      autoFillSingleMengajiNote(idx) {
+        const st = this.students[idx];
+        if (!st) return;
+        const m = this.ensureMengajiData(st);
+        m.catatanGuru = this.generateMengajiTeacherNote(st);
+        this.saveWorkspace();
+        this.renderMengaji();
+        ToastUI.show(`Draf catatan mengaji untuk ${st.nama} disusun dari nilai/predikat.`, 'success');
+      },
+
+      autoFillAllMengajiNotes() {
+        if (this.students.length === 0) {
+          ToastUI.show('Belum ada data siswa.', 'warning');
+          return;
+        }
+        let filled = 0;
+        this.students.forEach(st => {
+          const m = this.ensureMengajiData(st);
+          const summary = this.calculateMengajiSummary(st);
+          if (summary.filledCount > 0 && !m.catatanGuru.trim()) {
+            m.catatanGuru = this.generateMengajiTeacherNote(st);
+            filled++;
+          }
+        });
+        this.saveWorkspace();
+        this.renderMengaji();
+        if (filled > 0) {
+          ToastUI.show(`${filled} Catatan Guru mengaji berhasil disusun otomatis!`, 'success');
+        } else {
+          ToastUI.show('Semua siswa yang sudah dinilai telah memiliki Catatan Guru (atau belum ada nilai yang diisi).', 'info');
+        }
+      },
+
+      onMengajiSearchChange(val) {
+        this.mengajiSearchQuery = String(val || '').trim().toLowerCase();
+        this.renderMengaji();
+      },
+
+      setMengajiFilter(mode) {
+        this.mengajiFilterMode = mode;
+        ['all', 'graded', 'attention'].forEach(key => {
+          const btn = document.getElementById(`mengaji-filter-${key}`);
+          if (!btn) return;
+          const active = key === mode;
+          if (key === 'attention') {
+            btn.className = active
+              ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 shadow-2xs cursor-pointer'
+              : 'px-2.5 py-1 rounded-lg text-amber-800 hover:bg-amber-50 cursor-pointer';
+          } else {
+            btn.className = active
+              ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer'
+              : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+          }
+        });
+        this.renderMengaji();
+      },
+
+      renderMengaji() {
+        const container = document.getElementById('mengaji-cards-container');
+        const tabBadge = document.getElementById('tab-mengaji-badge');
+        const statTotal = document.getElementById('mengaji-stat-total');
+        const statGraded = document.getElementById('mengaji-stat-graded');
+        const statAttention = document.getElementById('mengaji-stat-attention');
+
+        let gradedTotal = 0;
+        let attentionTotal = 0;
+        this.students.forEach(st => {
+          const sum = this.calculateMengajiSummary(st);
+          if (sum.filledCount > 0) gradedTotal++;
+          if (sum.hasAttention) attentionTotal++;
+        });
+
+        if (tabBadge) tabBadge.textContent = `${gradedTotal}/${this.students.length}`;
+        if (statTotal) statTotal.textContent = String(this.students.length);
+        if (statGraded) statGraded.textContent = String(gradedTotal);
+        if (statAttention) statAttention.textContent = String(attentionTotal);
+
+        if (!container) return;
+
+        if (this.students.length === 0) {
+          container.innerHTML = `
+            <div class="card-surface p-8 text-center text-slate-500">
+              <p class="text-sm font-extrabold text-slate-800">Belum ada data siswa.</p>
+              <p class="text-xs mt-1">Silakan klik <strong>Tempel Daftar Nama</strong>, <strong>+ Siswa</strong>, atau unggah <strong>Excel Leger Nilai</strong> di tab Catatan Wali Kelas.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const filtered = this.students
+          .map((st, idx) => ({ st, idx, summary: this.calculateMengajiSummary(st) }))
+          .filter(({ st, summary }) => {
+            if (this.mengajiSearchQuery) {
+              const matchName = String(st.nama || '').toLowerCase().includes(this.mengajiSearchQuery);
+              if (!matchName) return false;
+            }
+            if (this.mengajiFilterMode === 'graded') return summary.filledCount > 0;
+            if (this.mengajiFilterMode === 'attention') return summary.hasAttention;
+            return true;
+          });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="card-surface p-8 text-center text-slate-500">
+              <p class="text-sm font-bold text-slate-700">Tidak ada siswa yang sesuai dengan filter penilaian mengaji saat ini.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const utamaItems = this.MENGAJI_RUBRIC.filter(r => r.group === 'utama');
+        const penunjangItems = this.MENGAJI_RUBRIC.filter(r => r.group === 'penunjang');
+
+        const renderAspectRow = (stIdx, mData, item) => {
+          const entry = mData.scores[item.id] || { nilai: '', predikat: '' };
+          const desc = this.getMengajiDescription(item.id, entry.predikat);
+          const predBadge = this.getMengajiPredikatBadgeClass(entry.predikat);
+          const isBelowKkm = entry.nilai !== '' && !Number.isNaN(Number(entry.nilai)) && Number(entry.nilai) < item.kkm;
+
+          return `
+            <tr class="border-b border-slate-200 hover:bg-slate-50/70 transition-colors">
+              <td class="px-2.5 py-2 text-center text-xs font-bold text-slate-600 border-r border-slate-200">${item.no}</td>
+              <td class="px-3 py-2 text-xs font-extrabold text-slate-800 border-r border-slate-200">${this.escapeHtml(item.name)}</td>
+              <td class="px-2 py-2 text-center text-xs font-bold text-slate-600 border-r border-slate-200">${item.kkm}</td>
+              <td class="px-2 py-1.5 text-center border-r border-slate-200">
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  placeholder="-"
+                  value="${entry.nilai !== '' && entry.nilai !== null ? entry.nilai : ''}"
+                  onchange="CatatanApp.onMengajiScoreChange(${stIdx}, '${item.id}', this.value)"
+                  class="w-14 h-7 text-center text-xs font-extrabold rounded-lg border outline-none focus:border-emerald-700 ${isBelowKkm ? 'border-rose-400 bg-rose-50 text-rose-900' : 'border-slate-300 bg-white text-slate-900'}"
+                />
+              </td>
+              <td class="px-2 py-1.5 text-center border-r border-slate-200">
+                <select
+                  onchange="CatatanApp.onMengajiPredikatChange(${stIdx}, '${item.id}', this.value)"
+                  class="h-7 px-1.5 text-xs font-extrabold rounded-lg border outline-none cursor-pointer ${predBadge}"
+                >
+                  <option value="" ${entry.predikat === '' ? 'selected' : ''}>-</option>
+                  <option value="A" ${entry.predikat === 'A' ? 'selected' : ''}>A</option>
+                  <option value="B" ${entry.predikat === 'B' ? 'selected' : ''}>B</option>
+                  <option value="C" ${entry.predikat === 'C' ? 'selected' : ''}>C</option>
+                  <option value="D" ${entry.predikat === 'D' ? 'selected' : ''}>D</option>
+                </select>
+              </td>
+              <td class="px-3 py-2 text-xs leading-snug ${desc ? 'text-slate-800 font-medium' : 'text-slate-400 italic'}">
+                ${desc ? this.escapeHtml(desc) : 'Isi nilai atau predikat untuk menampilkan deskripsi rubrik...'}
+              </td>
+            </tr>
+          `;
+        };
+
+        container.innerHTML = filtered.map(({ st, idx, summary }) => {
+          const m = this.ensureMengajiData(st);
+          const avgBadge = this.getMengajiPredikatBadgeClass(summary.avgPredikat);
+
+          return `
+            <article class="card-surface overflow-hidden border-slate-300/90">
+              <!-- Header Kartu Siswa Mengaji -->
+              <div class="px-4 py-2.5 bg-gradient-to-r from-emerald-900 via-teal-800 to-cyan-900 text-white flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-6 h-6 rounded-lg bg-white/95 text-emerald-950 text-xs font-extrabold flex items-center justify-center shrink-0">
+                    ${idx + 1}
+                  </span>
+                  <span class="text-xs sm:text-sm font-extrabold tracking-wide truncate">${this.escapeHtml(st.nama)}</span>
+                  ${summary.avg !== null ? `
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950">
+                      Rata-rata: ${summary.avg} (${summary.avgPredikat})
+                    </span>
+                  ` : `
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-emerald-100">
+                      ${summary.filledCount}/8 Aspek Terisi
+                    </span>
+                  `}
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="CatatanApp.printMengajiSingle(${idx})"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer"
+                    title="Cetak lembar rubrik mengaji khusus siswa ini"
+                  >
+                    🖨️ Cetak Siswa
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tabel Rubrik Penilaian Mengaji -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[700px]">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-700 text-[11px] font-extrabold uppercase tracking-wider border-b border-slate-300">
+                      <th class="px-2.5 py-2 text-center w-10 border-r border-slate-200">No</th>
+                      <th class="px-3 py-2 w-52 border-r border-slate-200">Aspek Penilaian</th>
+                      <th class="px-2 py-2 text-center w-14 border-r border-slate-200">KKM</th>
+                      <th class="px-2 py-2 text-center w-20 border-r border-slate-200">Nilai</th>
+                      <th class="px-2 py-2 text-center w-20 border-r border-slate-200">Predikat</th>
+                      <th class="px-3 py-2">Deskripsi Capaian</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${utamaItems.map(item => renderAspectRow(idx, m, item)).join('')}
+
+                    <!-- Subheader Materi Penunjang -->
+                    <tr class="bg-emerald-50/90 border-b border-slate-200">
+                      <td class="px-2.5 py-1.5 border-r border-slate-200"></td>
+                      <td colspan="5" class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-950">
+                        Materi Penunjang
+                      </td>
+                    </tr>
+
+                    ${penunjangItems.map(item => renderAspectRow(idx, m, item)).join('')}
+
+                    <!-- Baris Nilai Rata-Rata -->
+                    <tr class="bg-slate-100/90 border-b border-slate-200 font-extrabold text-xs">
+                      <td colspan="3" class="px-3 py-2 text-slate-800 border-r border-slate-200 uppercase tracking-wide">
+                        Nilai Rata-Rata
+                      </td>
+                      <td class="px-2 py-2 text-center text-slate-950 border-r border-slate-200">
+                        ${summary.avg !== null ? summary.avg : '-'}
+                      </td>
+                      <td class="px-2 py-2 text-center border-r border-slate-200">
+                        ${summary.avgPredikat ? `<span class="px-2 py-0.5 rounded-md border text-xs ${avgBadge}">${summary.avgPredikat}</span>` : '-'}
+                      </td>
+                      <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">
+                        ${summary.avg !== null
+                          ? (summary.avg >= 70 ? 'Tuntas KKM (≥ 70)' : 'Perlu bimbingan tambahan untuk mencapai KKM 70')
+                          : 'Otomatis terhitung dari nilai angka yang diisi'}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Baris Catatan Guru (Manual & Tombol Susun dari Menonjol/Kurang) -->
+              <div class="p-3.5 bg-amber-50/40 border-t border-slate-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wide text-slate-800">Catatan Guru (Manual):</span>
+                    <span class="text-[11px] text-slate-500 hidden sm:inline">Isi manual berdasarkan aspek yang menonjol &amp; kurang</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="CatatanApp.autoFillSingleMengajiNote(${idx})"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-white hover:bg-violet-50 text-violet-900 border border-violet-300 transition cursor-pointer"
+                    title="Isi otomatis draf catatan berdasarkan nilai/predikat yang menonjol dan kurang, lalu bisa diedit manual"
+                  >
+                    ✨ Susun dari Nilai/Predikat
+                  </button>
+                </div>
+
+                <textarea
+                  rows="2"
+                  oninput="CatatanApp.onMengajiNoteInput(${idx}, this.value)"
+                  placeholder="Tulis catatan guru mengaji secara manual berdasarkan aspek yang menonjol dan yang perlu ditingkatkan..."
+                  class="w-full p-2.5 text-xs leading-relaxed text-slate-800 bg-white border border-slate-300 focus:border-emerald-700 rounded-xl outline-none transition resize-y"
+                >${this.escapeHtml(m.catatanGuru || '')}</textarea>
+              </div>
+            </article>
+          `;
+        }).join('');
+      },
+
+      // =======================================================================
+      // PENYIMPANAN OTOMATIS PEKERJAAN TERAKHIR DI BROWSER (LOCALSTORAGE)
+      // =======================================================================
+      saveWorkspace() {
+        try {
+          const payload = {
+            kelas: document.getElementById('cfg-kelas')?.value || 'VI.3',
+            semesterMode: document.getElementById('cfg-semester-mode')?.value || 'ganjil',
+            lengthMode: document.getElementById('cfg-length-mode')?.value || 'standard',
+            callStyle: document.getElementById('cfg-call-style')?.value || 'ananda_first',
+            customTags: this.customTags,
+            students: this.students,
+            savedAt: new Date().toISOString()
+          };
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(payload));
+
+          const badge = document.getElementById('save-status-badge');
+          if (badge) {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            badge.textContent = `💾 Tersimpan otomatis (${hh}:${mm})`;
+          }
+        } catch (err) {
+          // Abaikan jika penyimpanan lokal dibatasi oleh mode privat browser
+        }
+      },
+
+      loadWorkspace() {
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (!data || typeof data !== 'object' || !Array.isArray(data.students)) return false;
+
+          const kelasEl = document.getElementById('cfg-kelas');
+          const semEl = document.getElementById('cfg-semester-mode');
+          const lenEl = document.getElementById('cfg-length-mode');
+          const callEl = document.getElementById('cfg-call-style');
+
+          if (kelasEl && data.kelas !== undefined) kelasEl.value = data.kelas;
+          if (semEl && data.semesterMode) semEl.value = data.semesterMode;
+          if (lenEl && data.lengthMode) lenEl.value = data.lengthMode;
+          if (callEl && data.callStyle) callEl.value = data.callStyle;
+
+          this.customTags = Array.isArray(data.customTags) ? data.customTags : [];
+          this.students = data.students;
+
+          const badge = document.getElementById('save-status-badge');
+          if (badge && data.savedAt) {
+            const dt = new Date(data.savedAt);
+            if (!Number.isNaN(dt.getTime())) {
+              const hh = String(dt.getHours()).padStart(2, '0');
+              const mm = String(dt.getMinutes()).padStart(2, '0');
+              badge.textContent = `💾 Pekerjaan terakhir dimuat (${hh}:${mm})`;
+            }
+          }
+          return true;
+        } catch (err) {
+          return false;
+        }
+      },
+
+      manualSaveWithPopup() {
+        this.saveWorkspace();
+        const kelas = document.getElementById('cfg-kelas')?.value || 'VI.3';
+        const semEl = document.getElementById('cfg-semester-mode');
+        const semText = semEl?.options[semEl.selectedIndex]?.text || 'Semester Ganjil';
+        const editedCount = this.students.filter(s => s.customEdited).length;
+        const mengajiGradedCount = this.students.filter(s => this.calculateMengajiSummary(s).filledCount > 0).length;
+        const validAvgs = this.students.filter(s => s.rataRata !== '' && !Number.isNaN(Number(s.rataRata)));
+        const avgClass = validAvgs.length > 0
+          ? (validAvgs.reduce((acc, s) => acc + Number(s.rataRata), 0) / validAvgs.length).toFixed(1)
+          : '-';
+
+        SuccessPopupUI.show({
+          mode: 'save',
+          badgeText: 'Pekerjaan Berhasil Disimpan',
+          titleText: 'Data Rapor & Mengaji Tersimpan!',
+          subtitleText: `Kelas ${kelas} • ${semText}`,
+          statsHtml: `
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-[10px] font-bold text-slate-400 uppercase">Total Siswa</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${this.students.length}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-cyan-50/70 border border-cyan-200/80">
+              <div class="text-[10px] font-bold text-cyan-800 uppercase">Rata2 Kelas</div>
+              <div class="text-sm font-extrabold text-cyan-950 mt-0.5">${avgClass}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+              <div class="text-[10px] font-bold text-emerald-700 uppercase">Nilai Mengaji</div>
+              <div class="text-sm font-extrabold text-emerald-800 mt-0.5">${mengajiGradedCount} Siswa</div>
+            </div>
+          `,
+          descHtml: `Seluruh pekerjaan terakhir Anda (${editedCount} catatan wali kelas diedit manual &amp; ${mengajiGradedCount} penilaian mengaji) tersimpan aman di browser perangkat ini.`
+        });
+      },
+
+      buildMengajiPrintHtml(studentsList) {
+        const kelas = document.getElementById('cfg-kelas')?.value || 'VI.3';
+        const semEl = document.getElementById('cfg-semester-mode');
+        const semText = semEl?.options[semEl.selectedIndex]?.text || 'Semester Ganjil';
+        const utamaItems = this.MENGAJI_RUBRIC.filter(r => r.group === 'utama');
+        const penunjangItems = this.MENGAJI_RUBRIC.filter(r => r.group === 'penunjang');
+
+        return studentsList.map(st => {
+          const m = this.ensureMengajiData(st);
+          const sum = this.calculateMengajiSummary(st);
+
+          const renderPrintRow = (item) => {
+            const entry = m.scores[item.id] || { nilai: '', predikat: '' };
+            const desc = this.getMengajiDescription(item.id, entry.predikat);
+            return `
+              <tr>
+                <td style="text-align: center;">${item.no}</td>
+                <td style="font-weight: 700;">${this.escapeHtml(item.name)}</td>
+                <td style="text-align: center;">${item.kkm}</td>
+                <td style="text-align: center; font-weight: 700;">${entry.nilai !== '' && entry.nilai !== null ? entry.nilai : '-'}</td>
+                <td style="text-align: center; font-weight: 800;">${entry.predikat || '-'}</td>
+                <td>${this.escapeHtml(desc || '-')}</td>
+              </tr>
+            `;
+          };
+
+          return `
+            <div class="print-mengaji-sheet">
+              <div style="border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end;">
+                <div>
+                  <div style="font-size: 13pt; font-weight: 800; text-transform: uppercase;">Lembar Penilaian &amp; Catatan Mengaji</div>
+                  <div style="font-size: 9.5pt; margin-top: 2px;">Nama Siswa: <strong>${this.escapeHtml(st.nama)}</strong> • Kelas ${this.escapeHtml(kelas)} (${this.escapeHtml(semText)})</div>
+                </div>
+                <div style="font-size: 8.5pt; color: #475569; text-align: right;">
+                  Rentang: A (90–100) • B (80–89)<br/>C (70–79) • D (0–69)
+                </div>
+              </div>
+
+              <table class="print-table">
+                <thead>
+                  <tr>
+                    <th style="width: 34px;">NO</th>
+                    <th style="width: 175px;">ASPEK PENILAIAN</th>
+                    <th style="width: 46px;">KKM</th>
+                    <th style="width: 52px;">NILAI</th>
+                    <th style="width: 68px;">PREDIKAT</th>
+                    <th>DESKRIPSI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${utamaItems.map(renderPrintRow).join('')}
+                  <tr>
+                    <td></td>
+                    <td colspan="5" style="font-weight: 800; background-color: #f8fafc;">MATERI PENUNJANG</td>
+                  </tr>
+                  ${penunjangItems.map(renderPrintRow).join('')}
+                  <tr>
+                    <td colspan="3" style="font-weight: 800;">NILAI RATA-RATA</td>
+                    <td style="text-align: center; font-weight: 800;">${sum.avg !== null ? sum.avg : '-'}</td>
+                    <td style="text-align: center; font-weight: 800;">${sum.avgPredikat || '-'}</td>
+                    <td>${sum.avg !== null ? (sum.avg >= 70 ? 'Tuntas KKM (70)' : 'Perlu bimbingan mencapai KKM (70)') : '-'}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="2" style="font-weight: 800;">CATATAN GURU</td>
+                    <td colspan="4" style="line-height: 1.45; white-space: pre-line;">${this.escapeHtml(m.catatanGuru || '-')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          `;
+        }).join('');
+      },
+
+      printMengajiSingle(idx) {
+        const st = this.students[idx];
+        if (!st) return;
+        const waliSec = document.getElementById('print-walikelas-section');
+        const mengajiSec = document.getElementById('print-mengaji-section');
+        if (waliSec) waliSec.classList.add('hidden');
+        if (mengajiSec) {
+          mengajiSec.classList.remove('hidden');
+          mengajiSec.innerHTML = this.buildMengajiPrintHtml([st]);
+        }
+        window.print();
+      },
+
+      printRecap() {
+        if (this.students.length === 0) {
+          ToastUI.show('Belum ada data siswa untuk dicetak.', 'warning');
+          return;
+        }
+        const waliSec = document.getElementById('print-walikelas-section');
+        const mengajiSec = document.getElementById('print-mengaji-section');
+
+        if (this.activeTab === 'mengaji') {
+          if (waliSec) waliSec.classList.add('hidden');
+          if (mengajiSec) {
+            mengajiSec.classList.remove('hidden');
+            mengajiSec.innerHTML = this.buildMengajiPrintHtml(this.students);
+          }
+          window.print();
+          return;
+        }
+
+        if (mengajiSec) mengajiSec.classList.add('hidden');
+        if (waliSec) waliSec.classList.remove('hidden');
+
+        const kelas = document.getElementById('cfg-kelas')?.value || 'VI.3';
+        const semEl = document.getElementById('cfg-semester-mode');
+        const semText = semEl?.options[semEl.selectedIndex]?.text || 'Semester Ganjil';
+        const printSub = document.getElementById('print-subtitle');
+        const printDate = document.getElementById('print-date');
+        const printCount = document.getElementById('print-count');
+        const printBody = document.getElementById('print-table-body');
+
+        if (printSub) printSub.textContent = `Kelas ${kelas} • ${semText}`;
+        if (printDate) {
+          printDate.textContent = `Dicetak: ${new Date().toLocaleDateString('id-ID', {
+            day: 'numeric', month: 'long', year: 'numeric'
+          })}`;
+        }
+        if (printCount) printCount.textContent = `Jumlah Siswa: ${this.students.length}`;
+
+        if (printBody) {
+          printBody.innerHTML = this.students.map((st, idx) => `
+            <tr>
+              <td style="text-align: center; font-weight: 700;">${idx + 1}</td>
+              <td style="font-weight: 700;">${this.escapeHtml(st.nama)}</td>
+              <td style="line-height: 1.45; white-space: pre-line;">${this.escapeHtml(st.catatan)}</td>
+            </tr>
+          `).join('');
+        }
+
+        window.print();
+      },
+
+      resetWorkspace() {
+        ModalUI.open({
+          title: 'Reset Seluruh Pekerjaan?',
+          message: 'Semua data siswa, nilai leger, absensi, penilaian mengaji, dan catatan wali kelas akan dibersihkan untuk memulai pekerjaan baru.\n\nPastikan Anda sudah mengunduh Excel hasil catatan sebelumnya jika diperlukan.',
+          confirmText: 'Ya, Bersihkan Semua',
+          onConfirm: () => {
+            this.students = [];
+            try {
+              localStorage.removeItem(this.STORAGE_KEY);
+            } catch (err) {
+              // Abaikan
+            }
+            this.render();
+            this.renderMengaji();
+            ToastUI.show('Pekerjaan dibersihkan. Silakan unggah file Excel Leger Nilai atau daftar nama siswa baru.', 'success');
+          }
+        });
+      },
+
+      // =======================================================================
+      // HANDLER PERUBAHAN GLOBAL & PER SISWA
+      // =======================================================================
+      onGlobalSettingChange(regenerateNotes = false) {
+        if (regenerateNotes) {
+          this.students.forEach(st => {
+            if (!st.customEdited) {
+              st.catatan = this.generateNaturalNote(st);
+            }
+          });
+          this.render();
+        }
+        this.saveWorkspace();
+      },
+
+      onSemesterModeChange() {
+        this.students.forEach(st => {
+          if (!st.customEdited) {
+            st.catatan = this.generateNaturalNote(st);
+          }
+        });
+        this.render();
+        this.saveWorkspace();
+        ToastUI.show('Kalimat penutup catatan disesuaikan dengan pilihan semester.', 'info');
+      },
+
+      onSearchChange(val) {
+        this.searchQuery = String(val || '').trim().toLowerCase();
+        this.render();
+      },
+
+      setFilter(mode) {
+        this.filterMode = mode;
+        ['all', 'edited', 'attention'].forEach(key => {
+          const btn = document.getElementById(`filter-btn-${key}`);
+          if (!btn) return;
+          const active = key === mode;
+          if (key === 'attention') {
+            btn.className = active
+              ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 shadow-2xs cursor-pointer'
+              : 'px-2.5 py-1 rounded-lg text-amber-800 hover:bg-amber-50 cursor-pointer';
+          } else {
+            btn.className = active
+              ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer'
+              : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+          }
+        });
+        this.render();
+      },
+
+      getCharCountBadgeClass(len) {
+        const lengthMode = document.getElementById('cfg-length-mode')?.value || 'standard';
+        if (lengthMode === 'compact') {
+          if (len > 260) return 'text-rose-700 font-extrabold';
+          if (len > 235) return 'text-amber-700 font-extrabold';
+          return 'text-emerald-700 font-bold';
+        }
+        return 'text-slate-500 font-semibold';
+      },
+
+      syncStudentNoteDom(idx) {
+        const st = this.students[idx];
+        if (!st) return;
+        if (!st.customEdited) {
+          st.catatan = this.generateNaturalNote(st);
+          const ta = document.getElementById(`note-textarea-${idx}`);
+          const printBox = document.getElementById(`note-printbox-${idx}`);
+          const countEl = document.getElementById(`note-charcount-${idx}`);
+          const badgeEl = document.getElementById(`note-edited-badge-${idx}`);
+          if (ta) ta.value = st.catatan;
+          if (printBox) printBox.textContent = st.catatan;
+          if (countEl) {
+            countEl.textContent = `${st.catatan.length} karakter`;
+            countEl.className = this.getCharCountBadgeClass(st.catatan.length);
+          }
+          if (badgeEl) badgeEl.classList.add('hidden');
+        }
+        this.updateStatsBadges();
+        this.saveWorkspace();
+      },
+
+      toggleBehaviorTag(idx, category, tagId) {
+        const st = this.students[idx];
+        if (!st) return;
+        const fieldMap = {
+          pos: 'perilakuPos',
+          warn: 'perilakuWarn',
+          religi_pos: 'religiPos',
+          religi_warn: 'religiWarn'
+        };
+        const fieldName = fieldMap[category] || 'perilakuPos';
+        const arr = [...(st[fieldName] || [])];
+        const pos = arr.indexOf(tagId);
+        if (pos === -1) arr.push(tagId);
+        else arr.splice(pos, 1);
+
+        st[fieldName] = arr;
+        st.customEdited = false;
+        st.catatan = this.generateNaturalNote(st);
+        this.saveWorkspace();
+        this.render();
+      },
+
+      setTalentQuickTagByIndex(idx, talentIdx) {
+        const st = this.students[idx];
+        const talentText = this.TALENT_QUICK_TAGS[talentIdx];
+        if (!st || !talentText) return;
+        st.potensi = st.potensi === talentText ? '' : talentText;
+        st.customEdited = false;
+        st.catatan = this.generateNaturalNote(st);
+        this.saveWorkspace();
+        this.render();
+      },
+
+      toggleCustomTalentTag(idx, tagId) {
+        const st = this.students[idx];
+        const tag = this.getAllCustomTalentTags().find(t => t.id === tagId);
+        if (!st || !tag) return;
+        st.potensi = st.potensi === tag.phrase ? '' : tag.phrase;
+        st.customEdited = false;
+        st.catatan = this.generateNaturalNote(st);
+        this.saveWorkspace();
+        this.render();
+      },
+
+      setTalentQuickTagByIndex(idx, talentIdx) {
+        const st = this.students[idx];
+        const talentText = this.TALENT_QUICK_TAGS[talentIdx];
+        if (!st || !talentText) return;
+        st.potensi = st.potensi === talentText ? '' : talentText;
+        st.customEdited = false;
+        this.saveWorkspace();
+        this.render();
+      },
+
+      toggleCustomTalentTag(idx, tagId) {
+        const st = this.students[idx];
+        const tag = this.getAllCustomTalentTags().find(t => t.id === tagId);
+        if (!st || !tag) return;
+        st.potensi = st.potensi === tag.phrase ? '' : tag.phrase;
+        st.customEdited = false;
+        this.saveWorkspace();
+        this.render();
+      },
+
+      onFieldChange(idx, field, value) {
+        const st = this.students[idx];
+        if (!st) return;
+        if (field === 'sakit' || field === 'izin' || field === 'alpha') {
+          st[field] = Math.max(0, Number(value) || 0);
+        } else {
+          st[field] = value;
+        }
+        if (field !== 'nama') {
+          st.customEdited = false;
+        }
+        if (field === 'rataRata') {
+          const avgInput = document.getElementById(`avg-input-${idx}`);
+          if (avgInput) {
+            avgInput.className = `w-16 px-2 py-1 text-xs font-extrabold text-center rounded-lg border outline-none focus:border-cyan-700 ${this.getAvgBadgeClasses(value)}`;
+          }
+        }
+        this.syncStudentNoteDom(idx);
+      },
+
+      onManualNoteEdit(idx, value) {
+        const st = this.students[idx];
+        if (!st) return;
+        st.catatan = value;
+        st.customEdited = true;
+        const printBox = document.getElementById(`note-printbox-${idx}`);
+        const countEl = document.getElementById(`note-charcount-${idx}`);
+        const badgeEl = document.getElementById(`note-edited-badge-${idx}`);
+        if (printBox) printBox.textContent = value;
+        if (countEl) {
+          countEl.textContent = `${value.length} karakter`;
+          countEl.className = this.getCharCountBadgeClass(value.length);
+        }
+        if (badgeEl) badgeEl.classList.remove('hidden');
+        this.updateStatsBadges();
+        this.saveWorkspace();
+      },
+
+      shuffleSingleVariation(idx) {
+        const st = this.students[idx];
+        if (!st) return;
+
+        const applyShuffle = () => {
+          st.variantSeed = Number(st.variantSeed || 0) + 1;
+          st.customEdited = false;
+          st.catatan = this.generateNaturalNote(st);
+          this.saveWorkspace();
+          this.render();
+          ToastUI.show(`Variasi kalimat untuk ${st.nama} diperbarui.`, 'info');
+        };
+
+        if (st.customEdited) {
+          ModalUI.open({
+            title: 'Ganti Catatan yang Diedit Manual?',
+            message: `Catatan untuk "${st.nama}" sebelumnya sudah Anda edit secara manual. Membuat variasi otomatis akan mengganti teks manual tersebut.`,
+            confirmText: 'Ya, Buat Variasi Baru',
+            onConfirm: applyShuffle
+          });
+        } else {
+          applyShuffle();
+        }
+      },
+
+      shuffleAllVariations() {
+        if (this.students.length === 0) {
+          ToastUI.show('Belum ada data siswa untuk divariasikan.', 'warning');
+          return;
+        }
+        let updated = 0;
+        this.students.forEach((st, idx) => {
+          if (!st.customEdited) {
+            st.variantSeed = Number(st.variantSeed || 0) + 1 + (idx % 3);
+            st.catatan = this.generateNaturalNote(st);
+            updated++;
+          }
+        });
+        this.saveWorkspace();
+        this.render();
+        ToastUI.show(`Susunan kalimat ${updated} siswa berhasil divariasikan secara natural!`, 'success');
+      },
+
+      copySingleNote(idx, btnEl) {
+        const st = this.students[idx];
+        if (!st) return;
+        this.copyTextSafe(st.catatan);
+
+        if (btnEl) {
+          const orig = btnEl.innerHTML;
+          btnEl.innerHTML = '✓ Tersalin';
+          btnEl.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+          setTimeout(() => {
+            btnEl.innerHTML = orig;
+            btnEl.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+          }, 1500);
+        }
+        ToastUI.show(`Catatan ${st.nama} disalin! Siap tempel ke Rapor Digital.`, 'success');
+      },
+
+      addStudentRow() {
+        const nextNum = this.students.length + 1;
+        const newSt = {
+          id: `CW-${Date.now()}-${nextNum}`,
+          nisn: '',
+          nama: `PESERTA DIDIK ${nextNum}`,
+          rataRata: 84,
+          mapelMenonjol: '',
+          perilakuPos: ['sopan'],
+          perilakuWarn: [],
+          religiPos: [],
+          religiWarn: [],
+          sakit: 0,
+          izin: 0,
+          alpha: 0,
+          potensi: '',
+          catatanKhusus: '',
+          variantSeed: nextNum,
+          catatan: '',
+          customEdited: false
+        };
+        this.ensureMengajiData(newSt);
+        newSt.catatan = this.generateNaturalNote(newSt);
+        this.students.push(newSt);
+        this.saveWorkspace();
+        this.render();
+        this.renderMengaji();
+        ToastUI.show('Kartu siswa baru ditambahkan.', 'success');
+      },
+
+      removeStudentRow(idx) {
+        const st = this.students[idx];
+        if (!st) return;
+        ModalUI.open({
+          title: 'Hapus Siswa?',
+          message: `Hapus "${st.nama}" dari daftar penyusunan catatan?`,
+          confirmText: 'Ya, Hapus',
+          onConfirm: () => {
+            this.students.splice(idx, 1);
+            this.hideLegerTooltip();
+            this.saveWorkspace();
+            this.render();
+            this.renderMengaji();
+            ToastUI.show('Siswa dihapus.', 'info');
+          }
+        });
+      },
+
+      showLegerTooltip(event, idx) {
+        const st = this.students[idx];
+        const tooltip = document.getElementById('leger-hover-tooltip');
+        if (!st || !tooltip || !Array.isArray(st.subjectScores) || st.subjectScores.length === 0) return;
+
+        const maxScore = Math.max(...st.subjectScores.map(item => Number(item.score || 0)));
+        const chipsHtml = st.subjectScores.map(item => {
+          const isTop = Number(item.score) === maxScore;
+          return `
+            <div class="px-2 py-1 rounded-lg ${isTop ? 'bg-emerald-950/90 border border-emerald-500/70' : 'bg-slate-800/90 border border-slate-700/80'} flex items-center justify-between gap-1.5">
+              <span class="text-[10px] ${isTop ? 'text-emerald-300 font-extrabold' : 'text-slate-300 font-semibold'} truncate">${this.escapeHtml(item.code || item.name)}</span>
+              <span class="text-[11px] font-extrabold ${isTop ? 'text-emerald-300' : 'text-white'}">${item.score}</span>
+            </div>
+          `;
+        }).join('');
+
+        tooltip.innerHTML = `
+          <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-700/80">
+            <div class="min-w-0">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Rincian Leger Nilai</div>
+              <div class="text-xs font-extrabold text-white truncate mt-0.5">${this.escapeHtml(st.nama)}</div>
+              <div class="text-[10px] text-slate-400">
+                ${st.nisn ? `NISN: ${this.escapeHtml(st.nisn)}` : ''}${st.rank ? `${st.nisn ? ' • ' : ''}Peringkat #${this.escapeHtml(st.rank)}` : ''}
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] text-slate-400">Rata-rata</div>
+              <div class="text-base font-extrabold text-cyan-300 leading-tight">${st.rataRata !== '' ? st.rataRata : '-'}</div>
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold mb-1">
+              <span>Nilai per Mapel (Hijau = Tertinggi):</span>
+              <span>S:${st.sakit ?? 0} I:${st.izin ?? 0} A:${st.alpha ?? 0}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1">
+              ${chipsHtml}
+            </div>
+          </div>
+        `;
+
+        tooltip.classList.remove('hidden');
+        this.moveLegerTooltip(event);
+      },
+
+      moveLegerTooltip(event) {
+        const tooltip = document.getElementById('leger-hover-tooltip');
+        if (!tooltip || tooltip.classList.contains('hidden')) return;
+
+        const pad = 14;
+        const rect = tooltip.getBoundingClientRect();
+        let left = event.clientX + 16;
+        let top = event.clientY + 14;
+
+        if (left + rect.width > window.innerWidth - pad) {
+          left = Math.max(pad, event.clientX - rect.width - 14);
+        }
+        if (top + rect.height > window.innerHeight - pad) {
+          top = Math.max(pad, window.innerHeight - rect.height - pad);
+        }
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+      },
+
+      hideLegerTooltip() {
+        document.getElementById('leger-hover-tooltip')?.classList.add('hidden');
+      },
+
+      isAttentionStudent(st) {
+        return Number(st.alpha || 0) >= 1 ||
+          (st.rataRata !== '' && st.rataRata !== null && st.rataRata !== undefined && Number(st.rataRata) < 75) ||
+          (Array.isArray(st.perilakuWarn) && st.perilakuWarn.length > 0) ||
+          (Array.isArray(st.religiWarn) && st.religiWarn.length > 0);
+      },
+
+      updateStatsBadges() {
+        const totalEl = document.getElementById('stat-total-siswa');
+        const editedEl = document.getElementById('stat-edited-count');
+        const attentionEl = document.getElementById('stat-attention-count');
+
+        if (totalEl) totalEl.textContent = String(this.students.length);
+        if (editedEl) editedEl.textContent = String(this.students.filter(s => s.customEdited).length);
+        if (attentionEl) attentionEl.textContent = String(this.students.filter(s => this.isAttentionStudent(s)).length);
+      },
+
+      render() {
+        this.updateStatsBadges();
+        const container = document.getElementById('students-cards-container');
+        if (!container) return;
+
+        if (this.students.length === 0) {
+          container.innerHTML = `
+            <div class="card-surface p-8 text-center text-slate-500">
+              <p class="text-sm font-extrabold text-slate-800">Belum ada data siswa.</p>
+              <p class="text-xs mt-1">Silakan klik <strong>Upload Excel Leger Nilai (.xlsx)</strong>, <strong>Tempel Daftar Nama</strong>, atau <strong>+ Siswa</strong> untuk mulai menyusun catatan wali kelas.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const filtered = this.students
+          .map((st, idx) => ({ st, idx }))
+          .filter(({ st }) => {
+            if (this.searchQuery) {
+              const nameMatch = String(st.nama || '').toLowerCase().includes(this.searchQuery);
+              const nisnMatch = String(st.nisn || '').toLowerCase().includes(this.searchQuery);
+              if (!nameMatch && !nisnMatch) return false;
+            }
+            if (this.filterMode === 'edited') return Boolean(st.customEdited);
+            if (this.filterMode === 'attention') return this.isAttentionStudent(st);
+            return true;
+          });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="card-surface p-8 text-center text-slate-500">
+              <p class="text-sm font-bold text-slate-700">Tidak ada siswa yang sesuai dengan kata kunci atau filter saat ini.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered.map(({ st, idx }) => {
+          const avgDisplay = st.rataRata !== '' && st.rataRata !== null && st.rataRata !== undefined
+            ? st.rataRata
+            : '';
+          const avgBadgeColor = this.getAvgBadgeClasses(avgDisplay);
+          const noteLen = (st.catatan || '').length;
+
+          return `
+            <article class="card-surface p-3.5 sm:p-4 hover:border-cyan-300 transition-colors">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+
+                <!-- KOLOM KIRI (7 KOLOM): 4 PILAR INPUT CEPAT -->
+                <div class="lg:col-span-7 space-y-2.5 flex flex-col justify-between">
+                  <!-- Baris Identitas Siswa + Pilar 3 (Kehadiran S/I/A) -->
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                    <div
+                      onmouseenter="CatatanApp.showLegerTooltip(event, ${idx})"
+                      onmousemove="CatatanApp.moveLegerTooltip(event)"
+                      onmouseleave="CatatanApp.hideLegerTooltip()"
+                      class="flex items-center gap-2 min-w-0 flex-1 ${Array.isArray(st.subjectScores) && st.subjectScores.length > 0 ? 'cursor-help' : ''}"
+                    >
+                      <span class="w-6 h-6 rounded-lg bg-cyan-800 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                        ${idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value="${this.escapeHtml(st.nama)}"
+                        onchange="CatatanApp.onFieldChange(${idx}, 'nama', this.value)"
+                        class="text-xs sm:text-sm font-extrabold text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-cyan-700 focus:bg-white rounded-lg px-1.5 py-0.5 outline-none min-w-0 flex-1"
+                      />
+                      ${st.rank ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold shrink-0" title="Peringkat kelas dari Leger">Rank #${this.escapeHtml(st.rank)}</span>` : ''}
+                      ${Array.isArray(st.subjectScores) && st.subjectScores.length > 0 ? `<span class="hidden sm:inline text-[10px] font-semibold text-cyan-700 shrink-0 no-print">• Cek Leger</span>` : ''}
+                    </div>
+
+                    <!-- Ringkasan Kehadiran S / I / A (Pilar 3) -->
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                      <span class="text-slate-400">Absen:</span>
+                      <label class="inline-flex items-center gap-1 text-amber-800" title="Sakit">
+                        <span>S</span>
+                        <input type="number" min="0" max="99" value="${st.sakit ?? 0}" onchange="CatatanApp.onFieldChange(${idx}, 'sakit', Number(this.value || 0))" class="mini-num-input border-amber-300 bg-amber-50/60 text-amber-950" />
+                      </label>
+                      <label class="inline-flex items-center gap-1 text-sky-800" title="Izin">
+                        <span>I</span>
+                        <input type="number" min="0" max="99" value="${st.izin ?? 0}" onchange="CatatanApp.onFieldChange(${idx}, 'izin', Number(this.value || 0))" class="mini-num-input border-sky-300 bg-sky-50/60 text-sky-950" />
+                      </label>
+                      <label class="inline-flex items-center gap-1 text-rose-800" title="Alpha">
+                        <span>A</span>
+                        <input type="number" min="0" max="99" value="${st.alpha ?? 0}" onchange="CatatanApp.onFieldChange(${idx}, 'alpha', Number(this.value || 0))" class="mini-num-input border-rose-300 bg-rose-50/60 text-rose-950" />
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- Pilar 1: Akademis (Rata-rata & Mapel Menonjol) -->
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50/90 p-2 rounded-xl border border-slate-200/70">
+                    <div class="sm:col-span-4 flex items-center gap-1.5">
+                      <span class="text-[11px] font-extrabold text-slate-600 shrink-0">Rata-rata:</span>
+                      <input
+                        id="avg-input-${idx}"
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="100"
+                        placeholder="-"
+                        value="${avgDisplay}"
+                        onchange="CatatanApp.onFieldChange(${idx}, 'rataRata', this.value)"
+                        class="w-16 px-2 py-1 text-xs font-extrabold text-center rounded-lg border outline-none focus:border-cyan-700 ${avgBadgeColor}"
+                      />
+                    </div>
+                    <div class="sm:col-span-8 flex items-center gap-1.5">
+                      <span class="text-[11px] font-extrabold text-slate-600 shrink-0">Menonjol di:</span>
+                      <input
+                        type="text"
+                        value="${this.escapeHtml(st.mapelMenonjol || '')}"
+                        placeholder="Contoh: Matematika dan IPAS"
+                        oninput="CatatanApp.onFieldChange(${idx}, 'mapelMenonjol', this.value)"
+                        class="w-full px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg outline-none focus:border-cyan-700"
+                      />
+                    </div>
+                  </div>
+
+                  <!-- Pilar 2: Perilaku, Keagamaan/Mengaji & Pembiasaan -->
+                  <div class="space-y-1.5">
+                    <div class="text-[11px] font-extrabold text-slate-700">Perilaku, Keagamaan/Mengaji &amp; Pembiasaan:</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${this.getAllPositiveTags().map(tag => {
+                        const active = (st.perilakuPos || []).includes(tag.id);
+                        return `
+                          <button type="button" onclick="CatatanApp.toggleBehaviorTag(${idx}, 'pos', '${tag.id}')" class="pill-tag ${active ? 'active-pos' : ''}">
+                            <span>${active ? '✓ ' : ''}${this.escapeHtml(tag.label)}</span>
+                            ${tag.isCustom ? `<span onclick="CatatanApp.deleteCustomTag(event, 'pos', '${tag.id}')" title="Hapus tag kustom ini" class="ml-0.5 text-rose-600 hover:text-rose-800 font-extrabold px-0.5">×</span>` : ''}
+                          </button>
+                        `;
+                      }).join('')}
+                      ${this.getAllGrowthTags().map(tag => {
+                        const active = (st.perilakuWarn || []).includes(tag.id);
+                        return `
+                          <button type="button" onclick="CatatanApp.toggleBehaviorTag(${idx}, 'warn', '${tag.id}')" class="pill-tag ${active ? 'active-warn' : ''}">
+                            <span>${active ? '• ' : ''}${this.escapeHtml(tag.label)}</span>
+                            ${tag.isCustom ? `<span onclick="CatatanApp.deleteCustomTag(event, 'warn', '${tag.id}')" title="Hapus tag kustom ini" class="ml-0.5 text-rose-600 hover:text-rose-800 font-extrabold px-0.5">×</span>` : ''}
+                          </button>
+                        `;
+                      }).join('')}
+                      ${this.getAllReligiPosTags().map(tag => {
+                        const active = (st.religiPos || []).includes(tag.id);
+                        return `
+                          <button type="button" onclick="CatatanApp.toggleBehaviorTag(${idx}, 'religi_pos', '${tag.id}')" class="pill-tag ${active ? 'active-religi-pos' : 'border-violet-300 text-violet-900 bg-violet-50/40'}">
+                            <span>${active ? '✓ ' : '📖 '}${this.escapeHtml(tag.label)}</span>
+                            <span onclick="CatatanApp.deleteCustomTag(event, 'religi_pos', '${tag.id}')" title="Hapus tag kustom ini" class="ml-0.5 text-rose-600 hover:text-rose-800 font-extrabold px-0.5">×</span>
+                          </button>
+                        `;
+                      }).join('')}
+                      ${this.getAllReligiWarnTags().map(tag => {
+                        const active = (st.religiWarn || []).includes(tag.id);
+                        return `
+                          <button type="button" onclick="CatatanApp.toggleBehaviorTag(${idx}, 'religi_warn', '${tag.id}')" class="pill-tag ${active ? 'active-religi-warn' : 'border-rose-300 text-rose-900 bg-rose-50/40'}">
+                            <span>${active ? '• ' : '📖 '}${this.escapeHtml(tag.label)}</span>
+                            <span onclick="CatatanApp.deleteCustomTag(event, 'religi_warn', '${tag.id}')" title="Hapus tag kustom ini" class="ml-0.5 text-rose-600 hover:text-rose-800 font-extrabold px-0.5">×</span>
+                          </button>
+                        `;
+                      }).join('')}
+                      <button type="button" onclick="CatatanApp.openCustomTagModal(${idx}, 'religi_pos')" class="pill-tag border-dashed border-cyan-600 text-cyan-900 bg-cyan-50/70 hover:bg-cyan-100 no-print" title="Buat tag kustom perilaku, mengaji, atau bakat">
+                        + Tag Kustom
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Pilar 4: Potensi di Luar Akademik & Sisipan Khusus -->
+                  <div class="space-y-1.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] font-extrabold text-slate-700 shrink-0">Potensi:</span>
+                        <input
+                          type="text"
+                          value="${this.escapeHtml(st.potensi || '')}"
+                          placeholder="Bakat / olahraga / seni..."
+                          oninput="CatatanApp.onFieldChange(${idx}, 'potensi', this.value)"
+                          class="w-full px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg outline-none focus:border-cyan-700"
+                        />
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] font-extrabold text-slate-700 shrink-0">Sisipan:</span>
+                        <input
+                          type="text"
+                          value="${this.escapeHtml(st.catatanKhusus || '')}"
+                          placeholder="Opsional (misal: ketua kelas)"
+                          oninput="CatatanApp.onFieldChange(${idx}, 'catatanKhusus', this.value)"
+                          class="w-full px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg outline-none focus:border-cyan-700"
+                        />
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1 no-print">
+                      ${this.TALENT_QUICK_TAGS.map((talent, tIdx) => {
+                        const active = String(st.potensi || '').toLowerCase() === talent.toLowerCase();
+                        return `
+                          <button type="button" onclick="CatatanApp.setTalentQuickTagByIndex(${idx}, ${tIdx})" class="pill-tag ${active ? 'active-talent' : ''}">
+                            ${this.escapeHtml(talent)}
+                          </button>
+                        `;
+                      }).join('')}
+                      ${this.getAllCustomTalentTags().map(tag => {
+                        const active = String(st.potensi || '').toLowerCase() === String(tag.phrase || '').toLowerCase();
+                        return `
+                          <button type="button" onclick="CatatanApp.toggleCustomTalentTag(${idx}, '${tag.id}')" class="pill-tag ${active ? 'active-talent' : ''}">
+                            <span>${this.escapeHtml(tag.label)}</span>
+                            <span onclick="CatatanApp.deleteCustomTag(event, 'talent', '${tag.id}')" title="Hapus tag kustom ini" class="ml-0.5 text-rose-600 hover:text-rose-800 font-extrabold px-0.5">×</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- KOLOM KANAN (5 KOLOM): HASIL CATATAN RAPOR (BEBAS DIEDIT & SIAP SALIN) -->
+                <div class="lg:col-span-5 flex flex-col h-full bg-cyan-50/40 rounded-2xl p-3 border border-cyan-200/80">
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[11px] font-extrabold text-cyan-950 uppercase tracking-wide">Catatan Rapor Wali Kelas</span>
+                      <span id="note-edited-badge-${idx}" class="${st.customEdited ? '' : 'hidden'} px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 no-print">
+                        Diedit manual
+                      </span>
+                    </div>
+
+                    <div class="flex items-center gap-1 no-print">
+                      <button
+                        type="button"
+                        onclick="CatatanApp.shuffleSingleVariation(${idx})"
+                        title="Ganti variasi susunan kalimat yang tetap natural"
+                        class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 transition cursor-pointer"
+                      >
+                        🔄 Variasi
+                      </button>
+                      <button
+                        type="button"
+                        onclick="CatatanApp.copySingleNote(${idx}, this)"
+                        title="Salin catatan ini untuk ditempel langsung ke Rapor Digital"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-cyan-800 hover:bg-cyan-900 text-white border border-cyan-800 transition cursor-pointer"
+                      >
+                        Salin
+                      </button>
+                      <button
+                        type="button"
+                        onclick="CatatanApp.removeStudentRow(${idx})"
+                        title="Hapus siswa"
+                        class="p-1 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+
+                  <textarea
+                    id="note-textarea-${idx}"
+                    rows="6"
+                    oninput="CatatanApp.onManualNoteEdit(${idx}, this.value)"
+                    placeholder="Tulis atau sesuaikan catatan wali kelas di sini..."
+                    class="screen-textarea w-full flex-1 p-2.5 text-xs leading-relaxed text-slate-800 bg-white border border-slate-300 focus:border-cyan-700 rounded-xl outline-none transition resize-y"
+                  >${this.escapeHtml(st.catatan)}</textarea>
+
+                  <div id="note-printbox-${idx}" class="hidden print-note-box">${this.escapeHtml(st.catatan)}</div>
+
+                  <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500 font-semibold no-print">
+                    <span>Bebas diedit manual</span>
+                    <span id="note-charcount-${idx}" class="${this.getCharCountBadgeClass(noteLen)}">${noteLen} karakter</span>
+                  </div>
+                </div>
+
+              </div>
+            </article>
+          `;
+        }).join('');
+      },
+
+      // =======================================================================
+      // UPLOAD EXCEL LEGER NILAI RAPOR DIGITAL, EXPORT ULANG & REKAP ABSENSI
+      // =======================================================================
+      translateSubjectCode(code) {
+        const cleaned = String(code || '').replace(/\s+/g, ' ').trim();
+        const upper = cleaned.toUpperCase();
+        const compact = upper.replace(/\s+/g, '');
+        if (this.SUBJECT_DICTIONARY[upper]) return this.SUBJECT_DICTIONARY[upper];
+        if (this.SUBJECT_DICTIONARY[compact]) return this.SUBJECT_DICTIONARY[compact];
+        return cleaned;
+      },
+
+      pickTopSubjects(subjScores, studentIdx = 0) {
+        if (!Array.isArray(subjScores) || subjScores.length === 0) return '';
+        const sorted = [...subjScores].sort((a, b) => b.score - a.score);
+        if (sorted.length === 1) return sorted[0].name;
+
+        const maxScore = sorted[0].score;
+        const tiedTop = sorted.filter(item => item.score === maxScore);
+
+        if (tiedTop.length >= 2) {
+          const firstIdx = studentIdx % tiedTop.length;
+          const secondIdx = (firstIdx + 1) % tiedTop.length;
+          return `${tiedTop[firstIdx].name} dan ${tiedTop[secondIdx].name}`;
+        }
+
+        const secondScore = sorted[1].score;
+        const tiedSecond = sorted.filter(item => item.score === secondScore);
+        const chosenSecond = tiedSecond[studentIdx % tiedSecond.length];
+        return `${sorted[0].name} dan ${chosenSecond.name}`;
+      },
+
+      handleLegerUpload(event) {
+        const file = event.target?.files?.[0];
+        if (!file) return;
+
+        if (typeof XLSX === 'undefined') {
+          ToastUI.show('Library Excel belum termuat. Periksa koneksi internet Anda.', 'error');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+            for (let r = 0; r < Math.min(10, matrix.length); r++) {
+              const rowText = (matrix[r] || []).join(' ');
+              const kelasMatch = rowText.match(/kelas\s*[:\-]?\s*([A-Za-z0-9.\-]+)/i);
+              if (kelasMatch && kelasMatch[1] && kelasMatch[1].length <= 10) {
+                const kelasEl = document.getElementById('cfg-kelas');
+                if (kelasEl) kelasEl.value = kelasMatch[1].toUpperCase();
+              }
+            }
+
+            let headerRowIdx = -1;
+            let namaColIdx = -1;
+            for (let r = 0; r < Math.min(20, matrix.length); r++) {
+              const row = matrix[r] || [];
+              const nIdx = row.findIndex(c => /nama\s*(siswa|peserta\s*didik)?/i.test(String(c ?? '').trim()));
+              if (nIdx !== -1) {
+                headerRowIdx = r;
+                namaColIdx = nIdx;
+                break;
+              }
+            }
+
+            if (headerRowIdx === -1) {
+              ToastUI.show('Tidak ditemukan kolom "Nama Siswa" di dalam file Excel.', 'error');
+              return;
+            }
+
+            const topHeaders = matrix[headerRowIdx] || [];
+            const nextRow = matrix[headerRowIdx + 1] || [];
+
+            const isTwoRowHeader =
+              nextRow.length > 0 &&
+              String(nextRow[namaColIdx] ?? '').trim() === '' &&
+              nextRow.some((cell, cIdx) => cIdx > namaColIdx && String(cell ?? '').trim() !== '');
+
+            const dataStartIdx = isTwoRowHeader ? headerRowIdx + 2 : headerRowIdx + 1;
+            const maxCols = Math.max(topHeaders.length, isTwoRowHeader ? nextRow.length : 0);
+
+            let nisnCol = -1;
+            let rataCol = -1;
+            let rankCol = -1;
+            let sakitCol = -1;
+            let izinCol = -1;
+            let alphaCol = -1;
+            let mapelMenonjolCol = -1;
+            let potensiCol = -1;
+            let catatanCol = -1;
+            const subjectCols = [];
+
+            const nonSubjectRegex = /^(no\.?|nipd|nis|nisn|l\/p|jk|jenis\s*kelamin|tempat\s*lahir|tanggal\s*lahir|ttl|agama|jumlah|jml|total|nilai|predikat|rank|ranking|peringkat|ket\.?|keterangan|catatan|keputusan|ekskul|ekstrakurikuler)$/i;
+
+            for (let cIdx = 0; cIdx < maxCols; cIdx++) {
+              if (cIdx === namaColIdx) continue;
+              const h1 = String(topHeaders[cIdx] ?? '').replace(/\s+/g, ' ').trim();
+              const h2 = isTwoRowHeader ? String(nextRow[cIdx] ?? '').replace(/\s+/g, ' ').trim() : '';
+              const label = h2 || h1;
+              if (!label) continue;
+
+              if (/^(nisn|nis)$/i.test(label)) {
+                nisnCol = cIdx;
+              } else if (/^(rata[\s-]*rata|rata|rerata)$/i.test(label)) {
+                rataCol = cIdx;
+              } else if (/^(rank|ranking|peringkat)$/i.test(label)) {
+                rankCol = cIdx;
+              } else if (/^(s|sakit|total\s*sakit)$/i.test(label)) {
+                sakitCol = cIdx;
+              } else if (/^(i|izin|total\s*izin)$/i.test(label)) {
+                izinCol = cIdx;
+              } else if (/^(a|alpha|alpa|total\s*alpha)$/i.test(label)) {
+                alphaCol = cIdx;
+              } else if (/^mapel\s*menonjol$/i.test(label)) {
+                mapelMenonjolCol = cIdx;
+              } else if (/^potensi\s*nonakademik$/i.test(label)) {
+                potensiCol = cIdx;
+              } else if (/^catatan\s*wali\s*kelas(\s*rapor)?$/i.test(label)) {
+                catatanCol = cIdx;
+              } else if (cIdx > namaColIdx && !nonSubjectRegex.test(label)) {
+                subjectCols.push({ colIdx: cIdx, code: label, name: this.translateSubjectCode(label) });
+              }
+            }
+
+            const isReimportExportFile = catatanCol !== -1;
+            const footerRegex = /^(jumlah|total|rata[\s-]*rata|rerata|nilai\s*tertinggi|nilai\s*terendah|mengetahui|kepala\s*sekolah|wali\s*kelas|nip\.?)/i;
+            const parseAbsenNum = (rawVal) => {
+              const cleaned = String(rawVal ?? '').trim();
+              if (!cleaned || cleaned === '-') return 0;
+              const n = parseInt(cleaned, 10);
+              return Number.isNaN(n) || n < 0 ? 0 : n;
+            };
+            const normPrevName = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+            const prevMengajiByName = new Map();
+            this.students.forEach(oldSt => {
+              if (oldSt && oldSt.nama && oldSt.mengaji) {
+                prevMengajiByName.set(normPrevName(oldSt.nama), oldSt.mengaji);
+              }
+            });
+
+            const parsedStudents = [];
+
+            for (let r = dataStartIdx; r < matrix.length; r++) {
+              const row = matrix[r] || [];
+              const firstColText = String(row[0] ?? '').replace(/\s+/g, ' ').trim();
+              const rawName = String(row[namaColIdx] ?? '').replace(/\s+/g, ' ').trim();
+
+              if (footerRegex.test(firstColText) || footerRegex.test(rawName)) break;
+              if (!rawName) continue;
+              if (!Number.isNaN(Number(rawName))) continue;
+
+              const rawNisn = nisnCol !== -1 ? String(row[nisnCol] ?? '').trim() : '';
+              const nisn = rawNisn === '-' ? '' : rawNisn;
+              const rankRaw = rankCol !== -1 ? String(row[rankCol] ?? '').trim() : '';
+              const rank = rankRaw && !Number.isNaN(Number(rankRaw)) ? String(parseInt(rankRaw, 10)) : '';
+
+              const subjScores = isReimportExportFile
+                ? []
+                : subjectCols
+                    .map(sc => {
+                      const val = Number(String(row[sc.colIdx] ?? '').replace(',', '.'));
+                      return Number.isNaN(val) || val <= 0 || val > 100
+                        ? null
+                        : { code: sc.code, name: sc.name, score: val };
+                    })
+                    .filter(Boolean);
+
+              let rataRata = '';
+              if (rataCol !== -1 && row[rataCol] !== '' && row[rataCol] !== '-' && !Number.isNaN(Number(String(row[rataCol]).replace(',', '.')))) {
+                rataRata = Math.round(Number(String(row[rataCol]).replace(',', '.')) * 10) / 10;
+              } else if (subjScores.length > 0) {
+                const sum = subjScores.reduce((acc, item) => acc + item.score, 0);
+                rataRata = Math.round((sum / subjScores.length) * 10) / 10;
+              }
+
+              let mapelMenonjol = '';
+              if (mapelMenonjolCol !== -1) {
+                const rawM = String(row[mapelMenonjolCol] ?? '').trim();
+                mapelMenonjol = rawM === '-' ? '' : rawM;
+              } else {
+                mapelMenonjol = this.pickTopSubjects(subjScores, parsedStudents.length);
+              }
+
+              let potensi = '';
+              if (potensiCol !== -1) {
+                const rawP = String(row[potensiCol] ?? '').trim();
+                potensi = rawP === '-' ? '' : rawP;
+              }
+
+              const existingCatatan = catatanCol !== -1 ? String(row[catatanCol] ?? '').trim() : '';
+
+              const sakit = sakitCol !== -1 ? parseAbsenNum(row[sakitCol]) : 0;
+              const izin = izinCol !== -1 ? parseAbsenNum(row[izinCol]) : 0;
+              const alpha = alphaCol !== -1 ? parseAbsenNum(row[alphaCol]) : 0;
+
+              const stObj = {
+                id: `LGR-${Date.now()}-${parsedStudents.length + 1}`,
+                nisn,
+                rank,
+                nama: rawName,
+                rataRata,
+                mapelMenonjol,
+                subjectScores: subjScores,
+                perilakuPos: ['sopan'],
+                perilakuWarn: rataRata !== '' && Number(rataRata) < 75 ? ['fokus'] : [],
+                religiPos: [],
+                religiWarn: [],
+                sakit,
+                izin,
+                alpha,
+                potensi,
+                catatanKhusus: '',
+                variantSeed: parsedStudents.length,
+                catatan: existingCatatan,
+                customEdited: Boolean(existingCatatan)
+              };
+              const existingMengaji = prevMengajiByName.get(normPrevName(rawName));
+              if (existingMengaji) {
+                stObj.mengaji = existingMengaji;
+              }
+              this.ensureMengajiData(stObj);
+              if (!stObj.catatan) {
+                stObj.catatan = this.generateNaturalNote(stObj);
+              }
+              parsedStudents.push(stObj);
+            }
+
+            if (parsedStudents.length === 0) {
+              ToastUI.show('Tidak ditemukan baris data siswa yang valid di file Excel.', 'error');
+              return;
+            }
+
+            this.students = parsedStudents;
+            this.saveWorkspace();
+            this.render();
+            this.renderMengaji();
+
+            const hasAbsenCols = sakitCol !== -1 || izinCol !== -1 || alphaCol !== -1;
+            const validAvgs = this.students.filter(s => s.rataRata !== '' && !Number.isNaN(Number(s.rataRata)));
+            const avgAll = validAvgs.length > 0
+              ? validAvgs.reduce((acc, s) => acc + Number(s.rataRata), 0) / validAvgs.length
+              : 0;
+
+            SuccessPopupUI.show({
+              mode: 'upload',
+              badgeText: isReimportExportFile ? 'File Hasil Catatan Dimuat' : 'Leger Nilai Berhasil Dimuat',
+              titleText: `${this.students.length} Catatan Siap Disusun!`,
+              subtitleText: file.name,
+              statsHtml: `
+                <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div class="text-[10px] font-bold text-slate-400 uppercase">Total Siswa</div>
+                  <div class="text-sm font-extrabold text-slate-900 mt-0.5">${this.students.length}</div>
+                </div>
+                <div class="p-2 rounded-xl bg-cyan-50/70 border border-cyan-200/80">
+                  <div class="text-[10px] font-bold text-cyan-800 uppercase">${isReimportExportFile ? 'Status File' : 'Mapel Terbaca'}</div>
+                  <div class="text-sm font-extrabold text-cyan-950 mt-0.5">${isReimportExportFile ? 'Pulih' : `${subjectCols.length} Mapel`}</div>
+                </div>
+                <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                  <div class="text-[10px] font-bold text-emerald-700 uppercase">Rata2 Kelas</div>
+                  <div class="text-sm font-extrabold text-emerald-800 mt-0.5">${avgAll > 0 ? avgAll.toFixed(1) : '-'}</div>
+                </div>
+              `,
+              descHtml: isReimportExportFile
+                ? 'Data catatan wali kelas, potensi, dan absensi dari file Excel sebelumnya berhasil dimuat dan siap dilanjutkan.'
+                : `${hasAbsenCols ? 'Struktur <strong>KET (S, I, A)</strong>,' : ''} nilai rata-rata, peringkat, dan <strong>${subjectCols.length} mata pelajaran</strong> terbaca otomatis. Arahkan kursor ke <strong>Nama Siswa</strong> untuk melihat rincian nilai per mapelnya.`
+            });
+          } catch (err) {
+            console.error(err);
+            ToastUI.show('Gagal membaca file Excel Leger Nilai.', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      },
+
+      handleAbsenUpload(event) {
+        const file = event.target?.files?.[0];
+        if (!file) return;
+
+        if (typeof XLSX === 'undefined') {
+          ToastUI.show('Library Excel belum termuat.', 'error');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+            let headerRowIdx = -1;
+            let namaColIdx = -1;
+            for (let r = 0; r < Math.min(18, matrix.length); r++) {
+              const row = matrix[r] || [];
+              const nIdx = row.findIndex(c => /nama\s*(siswa|peserta\s*didik)?/i.test(String(c ?? '').trim()));
+              if (nIdx !== -1) {
+                headerRowIdx = r;
+                namaColIdx = nIdx;
+                break;
+              }
+            }
+
+            if (headerRowIdx === -1) {
+              ToastUI.show('Tidak ditemukan kolom Nama Siswa di file Rekap Absensi.', 'error');
+              return;
+            }
+
+            const topHeaders = matrix[headerRowIdx] || [];
+            const nextRow = matrix[headerRowIdx + 1] || [];
+            const isTwoRowHeader =
+              nextRow.length > 0 &&
+              String(nextRow[namaColIdx] ?? '').trim() === '' &&
+              nextRow.some((cell, cIdx) => cIdx > namaColIdx && String(cell ?? '').trim() !== '');
+
+            const dataStartIdx = isTwoRowHeader ? headerRowIdx + 2 : headerRowIdx + 1;
+            const maxCols = Math.max(topHeaders.length, isTwoRowHeader ? nextRow.length : 0);
+
+            let sCol = -1;
+            let iCol = -1;
+            let aCol = -1;
+
+            for (let cIdx = 0; cIdx < maxCols; cIdx++) {
+              const h1 = String(topHeaders[cIdx] ?? '').replace(/\s+/g, ' ').trim();
+              const h2 = isTwoRowHeader ? String(nextRow[cIdx] ?? '').replace(/\s+/g, ' ').trim() : '';
+              const label = h2 || h1;
+              if (/^(total\s*sakit|sakit|s)$/i.test(label)) sCol = cIdx;
+              else if (/^(total\s*izin|izin|i)$/i.test(label)) iCol = cIdx;
+              else if (/^(total\s*alpha|alpha|alpa|a)$/i.test(label)) aCol = cIdx;
+            }
+
+            if (sCol === -1 && iCol === -1 && aCol === -1) {
+              ToastUI.show('Kolom Sakit (S), Izin (I), atau Alpha (A) tidak ditemukan di file ini.', 'error');
+              return;
+            }
+
+            const footerRegex = /^(jumlah|total|rata[\s-]*rata|rerata|mengetahui|kepala\s*sekolah|wali\s*kelas|nip\.?)/i;
+            const normName = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+            let matched = 0;
+
+            for (let r = dataStartIdx; r < matrix.length; r++) {
+              const row = matrix[r] || [];
+              const firstColText = String(row[0] ?? '').trim();
+              const rawName = String(row[namaColIdx] ?? '').trim();
+              if (footerRegex.test(firstColText) || footerRegex.test(rawName)) break;
+              if (!rawName) continue;
+
+              const targetKey = normName(rawName);
+              const existing = this.students.find(st => normName(st.nama) === targetKey);
+              if (existing) {
+                if (sCol !== -1) existing.sakit = Math.max(0, parseInt(row[sCol], 10) || 0);
+                if (iCol !== -1) existing.izin = Math.max(0, parseInt(row[iCol], 10) || 0);
+                if (aCol !== -1) existing.alpha = Math.max(0, parseInt(row[aCol], 10) || 0);
+                if (!existing.customEdited) {
+                  existing.catatan = this.generateNaturalNote(existing);
+                }
+                matched++;
+              }
+            }
+
+            this.saveWorkspace();
+            this.render();
+            ToastUI.show(`Data kehadiran ${matched} siswa berhasil disinkronkan dari Rekap Absensi!`, 'success');
+          } catch (err) {
+            console.error(err);
+            ToastUI.show('Gagal membaca file Rekap Absensi.', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      },
+
+      openPasteModal() {
+        const modal = document.getElementById('paste-names-modal');
+        const ta = document.getElementById('paste-names-textarea');
+        if (ta) ta.value = '';
+        modal?.classList.remove('hidden');
+        setTimeout(() => ta?.focus(), 50);
+      },
+
+      closePasteModal() {
+        document.getElementById('paste-names-modal')?.classList.add('hidden');
+      },
+
+      applyPastedNames() {
+        const raw = document.getElementById('paste-names-textarea')?.value || '';
+        const names = raw
+          .split(/\r?\n/)
+          .map(line => line.replace(/^\s*\d+[\.\)\-\:\t]+\s*/, '').replace(/\s+/g, ' ').trim())
+          .filter(n => n.length > 0 && Number.isNaN(Number(n)));
+
+        if (names.length === 0) {
+          ToastUI.show('Silakan tempel minimal 1 nama siswa terlebih dahulu.', 'warning');
+          return;
+        }
+
+        this.students = names.map((nama, idx) => {
+          const st = {
+            id: `CW-${Date.now()}-${idx + 1}`,
+            nisn: '',
+            nama,
+            rataRata: 85,
+            mapelMenonjol: '',
+            perilakuPos: ['sopan'],
+            perilakuWarn: [],
+            religiPos: [],
+            religiWarn: [],
+            sakit: 0,
+            izin: 0,
+            alpha: 0,
+            potensi: '',
+            catatanKhusus: '',
+            variantSeed: idx,
+            catatan: '',
+            customEdited: false
+          };
+          this.ensureMengajiData(st);
+          st.catatan = this.generateNaturalNote(st);
+          return st;
+        });
+
+        this.closePasteModal();
+        this.saveWorkspace();
+        this.render();
+        this.renderMengaji();
+        ToastUI.show(`${this.students.length} nama siswa berhasil dimuat.`, 'success');
+      },
+
+      // =======================================================================
+      // SALIN SEMUA & DOWNLOAD EXCEL (.XLSX)
+      // =======================================================================
+      async copyAllMengajiToClipboard() {
+        if (this.students.length === 0) {
+          ToastUI.show('Belum ada data penilaian mengaji untuk disalin.', 'warning');
+          return;
+        }
+        const headers = [
+          'No',
+          'Nama Peserta Didik',
+          ...this.MENGAJI_RUBRIC.map(r => `${r.name} (Nilai/Predikat)`),
+          'Nilai Rata-Rata',
+          'Catatan Guru'
+        ];
+        const lines = [
+          headers.join('\t'),
+          ...this.students.map((st, idx) => {
+            const m = this.ensureMengajiData(st);
+            const sum = this.calculateMengajiSummary(st);
+            const aspectCells = this.MENGAJI_RUBRIC.map(r => {
+              const e = m.scores[r.id] || { nilai: '', predikat: '' };
+              if (e.nilai !== '' && e.predikat) return `${e.nilai} (${e.predikat})`;
+              if (e.nilai !== '') return String(e.nilai);
+              if (e.predikat) return e.predikat;
+              return '-';
+            });
+            return [
+              idx + 1,
+              st.nama,
+              ...aspectCells,
+              sum.avg !== null ? `${sum.avg} (${sum.avgPredikat})` : '-',
+              String(m.catatanGuru || '').replace(/\s+/g, ' ').trim()
+            ].join('\t');
+          })
+        ];
+        const tsv = lines.join('\n');
+        this.copyTextSafe(tsv);
+        ToastUI.show('Seluruh rekap penilaian & catatan mengaji berhasil disalin!', 'success');
+      },
+
+      downloadMengajiExcel() {
+        if (typeof XLSX === 'undefined') {
+          ToastUI.show('Library Excel belum termuat.', 'error');
+          return;
+        }
+        if (this.students.length === 0) {
+          ToastUI.show('Belum ada data penilaian mengaji untuk diunduh.', 'warning');
+          return;
+        }
+
+        const kelas = document.getElementById('cfg-kelas')?.value || 'VI.3';
+        const rows = this.students.map((st, idx) => {
+          const m = this.ensureMengajiData(st);
+          const sum = this.calculateMengajiSummary(st);
+          const rowObj = {
+            'No': idx + 1,
+            'NISN': st.nisn || '-',
+            'Nama Peserta Didik': st.nama
+          };
+          this.MENGAJI_RUBRIC.forEach(r => {
+            const e = m.scores[r.id] || { nilai: '', predikat: '' };
+            rowObj[`${r.name} (Nilai)`] = e.nilai !== '' ? e.nilai : '-';
+            rowObj[`${r.name} (Predikat)`] = e.predikat || '-';
+          });
+          rowObj['Nilai Rata-Rata'] = sum.avg !== null ? sum.avg : '-';
+          rowObj['Predikat Rata-Rata'] = sum.avgPredikat || '-';
+          rowObj['Catatan Guru Mengaji'] = m.catatanGuru || '';
+          return rowObj;
+        });
+
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [
+          { wch: 5 },
+          { wch: 15 },
+          { wch: 28 },
+          ...this.MENGAJI_RUBRIC.flatMap(() => [{ wch: 14 }, { wch: 14 }]),
+          { wch: 16 },
+          { wch: 16 },
+          { wch: 70 }
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Penilaian_Mengaji');
+        const safeKelas = kelas.replace(/[^a-zA-Z0-9_-]+/g, '_');
+        XLSX.writeFile(wb, `Penilaian_Catatan_Mengaji_${safeKelas}.xlsx`);
+        ToastUI.show('File Excel (.xlsx) Penilaian & Catatan Mengaji berhasil diunduh!', 'success');
+      },
+
+      handleMengajiExcelUpload(event) {
+        const file = event.target?.files?.[0];
+        if (!file) return;
+        if (typeof XLSX === 'undefined') {
+          ToastUI.show('Library Excel belum termuat.', 'error');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+            if (!rows || rows.length === 0) {
+              ToastUI.show('File Excel Mengaji kosong.', 'error');
+              return;
+            }
+
+            const normName = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+            let importedCount = 0;
+
+            rows.forEach((row, rIdx) => {
+              const rawName = String(row['Nama Peserta Didik'] || row['Nama Siswa'] || row['Nama'] || '').trim();
+              if (!rawName) return;
+
+              let st = this.students.find(s => normName(s.nama) === normName(rawName));
+              if (!st) {
+                st = {
+                  id: `MGJ-${Date.now()}-${rIdx + 1}`,
+                  nisn: String(row['NISN'] || '').replace('-', '').trim(),
+                  nama: rawName,
+                  rataRata: '',
+                  mapelMenonjol: '',
+                  perilakuPos: ['sopan'],
+                  perilakuWarn: [],
+                  religiPos: [],
+                  religiWarn: [],
+                  sakit: 0,
+                  izin: 0,
+                  alpha: 0,
+                  potensi: '',
+                  catatanKhusus: '',
+                  variantSeed: rIdx,
+                  catatan: '',
+                  customEdited: false
+                };
+                st.catatan = this.generateNaturalNote(st);
+                this.students.push(st);
+              }
+
+              const m = this.ensureMengajiData(st);
+              this.MENGAJI_RUBRIC.forEach(r => {
+                const rawN = row[`${r.name} (Nilai)`];
+                const rawP = String(row[`${r.name} (Predikat)`] || '').trim().toUpperCase();
+                if (rawN !== undefined && rawN !== '' && rawN !== '-' && !Number.isNaN(Number(rawN))) {
+                  const num = Math.max(0, Math.min(100, Number(rawN)));
+                  m.scores[r.id].nilai = num;
+                  m.scores[r.id].predikat = this.scoreToMengajiPredikat(num);
+                } else if (['A', 'B', 'C', 'D'].includes(rawP)) {
+                  m.scores[r.id].nilai = '';
+                  m.scores[r.id].predikat = rawP;
+                }
+              });
+
+              const noteVal = row['Catatan Guru Mengaji'] ?? row['Catatan Guru'] ?? '';
+              if (String(noteVal).trim()) {
+                m.catatanGuru = String(noteVal).trim();
+              }
+              importedCount++;
+            });
+
+            this.saveWorkspace();
+            this.render();
+            this.renderMengaji();
+            ToastUI.show(`Data penilaian mengaji ${importedCount} siswa berhasil dimuat!`, 'success');
+          } catch (err) {
+            console.error(err);
+            ToastUI.show('Gagal membaca file Excel Mengaji.', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      },
+
+      copyAllNotesToClipboard() {
+        if (this.activeTab === 'mengaji') {
+          return this.copyAllMengajiToClipboard();
+        }
+        if (this.students.length === 0) {
+          ToastUI.show('Belum ada data catatan untuk disalin.', 'warning');
+          return;
+        }
+
+        const lines = [
+          ['No', 'Nama Peserta Didik', 'Catatan Wali Kelas'].join('\t'),
+          ...this.students.map((st, idx) => [
+            idx + 1,
+            st.nama,
+            String(st.catatan || '').replace(/\s+/g, ' ').trim()
+          ].join('\t'))
+        ];
+        const tsv = lines.join('\n');
+        this.copyTextSafe(tsv);
+        ToastUI.show('Seluruh catatan wali kelas berhasil disalin! Siap tempel ke Excel / Google Sheets.', 'success');
+      },
+
+      downloadExcel() {
+        if (this.activeTab === 'mengaji') {
+          return this.downloadMengajiExcel();
+        }
+        if (typeof XLSX === 'undefined') {
+          ToastUI.show('Library Excel belum termuat.', 'error');
+          return;
+        }
+        if (this.students.length === 0) {
+          ToastUI.show('Belum ada data catatan untuk diunduh.', 'warning');
+          return;
+        }
+
+        const kelas = document.getElementById('cfg-kelas')?.value || 'VI.3';
+        const rows = this.students.map((st, idx) => ({
+          'No': idx + 1,
+          'NISN': st.nisn || '-',
+          'Nama Peserta Didik': st.nama,
+          'Rata-rata': st.rataRata !== '' ? st.rataRata : '-',
+          'Mapel Menonjol': st.mapelMenonjol || '-',
+          'Sakit': st.sakit ?? 0,
+          'Izin': st.izin ?? 0,
+          'Alpha': st.alpha ?? 0,
+          'Potensi Nonakademik': st.potensi || '-',
+          'Catatan Wali Kelas Rapor': st.catatan
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [
+          { wch: 5 },
+          { wch: 15 },
+          { wch: 28 },
+          { wch: 11 },
+          { wch: 26 },
+          { wch: 7 },
+          { wch: 7 },
+          { wch: 7 },
+          { wch: 24 },
+          { wch: 85 }
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Catatan_Wali_Kelas');
+        const safeKelas = kelas.replace(/[^a-zA-Z0-9_-]+/g, '_');
+        XLSX.writeFile(wb, `Catatan_Wali_Kelas_Rapor_${safeKelas}.xlsx`);
+        ToastUI.show('File Excel (.xlsx) Catatan Wali Kelas berhasil diunduh!', 'success');
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      CatatanApp.init();
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          SuccessPopupUI.close();
+          ModalUI.close();
+          CatatanApp.closePasteModal();
+          CatatanApp.closeCustomTagModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
